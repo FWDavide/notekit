@@ -5,80 +5,73 @@ description: Read, inspect and edit Apple Notes safely using the notekit CLI. Us
 
 # Apple Notes, via notekit
 
-Run it as `notekit`, on PATH. Driven through Bash and allowlisted, the same way
-the basecamp CLI is, so it costs no context until you actually use it.
+Run it as `notekit`, through the shell. It costs no context until you use it.
 
 ## The one rule
 
-**Do not write to Apple Notes through anything else.** The other Apple Notes
-tools in circulation, MCP servers included, address notes by title and take the
-first match, replace the whole body on every update, and silently rename a note
-when the new body does not begin with the old title. Worse, they read the body
-and write it back, which deletes every link in the note while leaving the text
-unchanged, so nothing looks wrong afterwards.
+**Do not write to Apple Notes through anything else.** Other Apple Notes tools,
+MCP servers included, typically read a note's body through AppleScript and write
+it back. That read returns every note-link, `#tag` and image as a bare line
+break and flattens every link to underlined text, so the write deletes them
+while the text reads back unchanged, and nothing looks wrong afterwards. Many
+also address notes by title and take the first match, or rename a note when the
+new body does not begin with the old title.
 
-Reading through them is safe but rarely the best option, because a note body
-comes back with its images inlined as base64 and a single call can return
-megabytes. Use `notekit read` instead.
+Reading through them is safe but rarely the best option: a body comes back with
+its images inlined as base64, and one call can return megabytes. Use
+`notekit read` instead.
+
+## Finding notes
+
+```bash
+notekit doctor                 # permissions, the store, both helpers
+notekit tree                   # folders, with note counts
+notekit ls --folder "<folder>" # notes, with each one's pk and class
+notekit find "<text>"          # search titles and snippets
+notekit show "<note>"          # metadata, including the note's UUID
+```
+
+Address a note by exact title, by `p1234` (its database key, from `ls` or
+`find`), or by its AppleScript id. An ambiguous title is refused with every match
+and its id: pass one of those back rather than guessing.
 
 ## Before editing anything, inspect
 
 ```bash
-notekit inspect "<title or id>"
+notekit inspect "<note>"
 ```
 
-This prints the note's class and the write path it is allowed to take. Half this
-account cannot be edited headlessly:
+This prints the note's class, what it holds and the write path it may take:
 
-| Class | What it means | Write path |
+| Class | What it holds | How `edit` writes it |
 |---|---|---|
-| `plain` | text only, no attachments | `headless`, safe |
-| `tagged` | holds `#tags`, nothing richer | `edit` only: `headless`, tags written natively, see below |
-| `linked` | holds internal note-links, nothing richer | `edit` only: `headless`, links written natively, see below |
-| `rich` | images, tables or link previews | `paste` only, tags and note-links finished natively |
-| `checklist` | contains a checklist | refused, checked state cannot survive |
-| `locked` / `shared` | password protected or shared | refused |
+| `plain` | text and links | headless, through AppleScript |
+| `tagged` | `#tags` | headless, then the tags written natively |
+| `linked` | links to other notes | headless, then the note-links written natively |
+| `rich` | images, tables or link previews | `--path paste`, then tags, note-links and image sizes written natively |
+| `checklist` | a checklist | refused, except with `--path native` when the user asks |
+| `locked`, `shared` | a password, or other people | refused |
 
-**Internal note-links are the trap.** A note-link is a chip, an attachment that
-the body read returns as a bare line break, so any body write deletes it without
-any sign. Hub and index notes are the usual victims: a note can be almost nothing
-but links to other notes, a couple of hundred characters of text holding a map of
-the whole vault, and read back as if it were empty prose. `read` now carries each
-chip as `<img data-notekit-link="UUID" alt="title">`, and `edit` puts it back the
-way it puts tags back, below. `append`, `rename` and `copy` still refuse a linked
-note.
+**Note-links and tags are invisible to a body read.** Both are inline
+attachments that AppleScript returns as a bare line break, so any body write
+replaces them with one. A hub or index note can be almost nothing but note-links
+and still read back as a few lines of prose. `read` carries each one as a
+placeholder, and `edit` puts them back natively, below.
 
-**Tags are the other trap.** A `#tag` is an inline attachment, not text. The
-body read returns it as a line break and a written or pasted `#name` is plain
-text, so any body write replaces every tag with a line break. A note whose only
-special content is a tag used to look plain and go headless, which is how a real
-note lost its `#hub`. `inspect` now names each tag, and `append`, `rename`,
-`copy` and `create` from a working set refuse a tagged note before writing
-anything.
+**Written natively** means by `notekit-native`, a helper that loads Notes' own
+model layer, Apple's private NotesShared framework, beside a running Notes.app,
+which then uploads the change on its own, sometimes only after a few minutes.
+`edit` does this by default whenever the note has tags or note-links, or a paste
+has image sizes to put back. **Before applying such an edit, tell the user** that
+the note holds tags, note-links or sized images and that they are written
+through Apple's private framework, and show the dry run first.
 
-`edit` takes a tagged or linked note, on either path: it writes the body, then
-writes the tags and note-links back through Notes' own model layer, using
-Apple's private framework, with Notes.app left open; Notes uploads the change on
-its own, sometimes only after a few minutes. **Tell the user before applying an
-edit to a tagged or linked note**: say it holds tags or note-links and that they
-are written through Apple's private framework, and show the dry run first.
-Typing the tags back instead (`--finish ui`) is switched off
-(`NOTEKIT_TAG_TYPING=1`; do not set it unless the user asks), and cannot put
-note-links back at all.
-
-`move` and `trash` work on tagged notes as on every other. Moving a note makes
-Notes mark for deletion a tag no other note holds, which would drop it from the
-Tags list on every device, so `move` takes that mark off again straight after,
-through the same private framework, and says so. If `move` prints a WARNING
-about a tag, tell the user: deleting the tag in the note and pressing Undo
-brings it back.
-
-**View As sizes do not survive a paste yet.** An image or link preview sized on
-its own comes back at the note's setting (Large, unless Set All made the whole
-note Small), because a paste recreates every attachment. `inspect` lists what
-would change, and a paste edit or create that would change one refuses.
-**Never pass `--allow-size-loss` on your own**: say which images would change and
-let the user decide; with it, they set the sizes again by hand in Notes.
+The helper checks the macOS build, and on one notekit has not validated it
+refuses, so an edit of a tagged or linked note refuses too, with nothing
+written. `notekit doctor --native` says whether this build is validated. Tell the
+user; do not look for another route. Typing tags back through the UI
+(`--finish ui`) is switched off (`NOTEKIT_TAG_TYPING=1`): do not set it unless
+the user asks, and it cannot put note-links back at all.
 
 ## Reading a note
 
@@ -86,100 +79,126 @@ let the user decide; with it, they set the sizes again by hand in Notes.
 notekit read "<note>" --out /tmp/ws
 ```
 
-Produces a working set: `body.html` with images replaced by placeholders,
-`media/` holding the real bytes, `attachments.json`, and `meta.json` carrying the
-oracle measurement. Edit `body.html`. The placeholders restore the images exactly.
-A tag appears as `<img data-notekit-tag="#hub">`: keep it to keep the tag, delete
-it to remove the tag. A note-link appears as `<img data-notekit-link="UUID"
-alt="title">`: keep it to keep the link, delete it to remove it, or put one with
-another note's UUID (from `notekit inspect` or `search`) to link that note.
+This writes a working set: `body.html` with each image replaced by a
+placeholder, `media/` with the real bytes, `attachments.json`, and `meta.json`
+with the measurement taken at the read. Edit `body.html`.
 
-Never `cat` a raw note body and never read `media/` files into context.
+- An image placeholder restores the image exactly. To change its View As size,
+  set `data-notekit-size="small"` or `"large"` on it; without one it keeps its
+  size.
+- A tag is `<img data-notekit-tag="#hub">`. Keep it to keep the tag, delete it
+  to remove it, or add one to add a tag.
+- A note-link is `<img data-notekit-link="UUID" alt="title">`. Keep it to keep
+  the link, delete it to remove it, or add one to link another note: its UUID is
+  the `uuid` line of `notekit show "<that note>"`.
+
+Never `cat` a raw note body, and never read `media/` files into context.
 
 ## Commands
 
 | Command | Works on | Notes |
 |---|---|---|
-| `read` | every note | produces a working set; never `cat` a raw body |
-| `duplicates` | the account | finds copies; a copy shares its title, so names never reveal one |
-| `inspect` | every note | class, counts, and the invisible note-links |
-| `move` | **every note** | body-safe, verified; revives a lone tag Notes marks at the move |
-| `trash` | **every note** | goes to Recently Deleted, recoverable for 30 days |
-| `edit`, `append`, `rename`, `copy`, `create` | `plain` class | refused for images, tables, previews, note-links, tags, checklists |
-| `edit` on a tagged or linked note | `tagged`, `linked`, and either one `rich` with `--path paste` | writes the tags and note-links natively with Notes.app left open, so tell the user before running it |
-| `edit --path paste` | the rest | carries images and links; drives the UI, so warn the user before running it |
-| `edit`, `append`, `rename`, `create` with `--path native` | every class but `locked`, `shared` | **only when the user asks for the native path**; edits text and links through Notes' model layer, see below |
+| `doctor`, `tree`, `ls`, `find`, `show`, `inspect`, `duplicates` | every note | read only |
+| `read` | every note | writes a working set; never `cat` a raw body |
+| `edit` | `plain`, `tagged`, `linked` | tags and note-links written natively, so tell the user first |
+| `edit --path paste` | `rich` too | drives the UI, so warn the user first |
+| `append`, `rename`, `copy` | `plain` | refused for anything a body write would lose |
+| `create` | a new note from HTML | text and links only |
+| `create --path paste` | a new note from a working set | the only way to create one with images; drives the UI |
+| `edit`, `append`, `rename`, `create` with `--path native` | every class but `locked`, `shared` | **only when the user asks for it**, below |
+| `move` | every note | never rewrites the body |
+| `trash` | every note | to Recently Deleted, recoverable for 30 days |
 
-All mutating commands are dry runs until `--apply`. Show the user the dry run,
-get agreement, then apply.
+**The paste path** converts the body to rich text and pastes it into Notes
+through the clipboard and the Accessibility API. It brings Notes to the front and
+takes the keyboard for a few seconds, so tell the user before running it and
+ask them to leave the Mac alone until it finishes. It proves the note on screen
+is the target before any keystroke.
+
+**Image sizes:** `edit --path paste` puts each image's View As size back
+natively. `create --path paste` cannot: the new note's images come back Large,
+so it refuses when the source had an image at another size. **Never pass
+`--allow-size-loss` on your own.** Say which images would change and let the
+user decide; with it, they set the sizes again by hand in Notes.
+
+**Moving a tagged note:** Notes marks for deletion a tag that no other note
+holds when its note moves, which would drop it from the Tags list on every
+device. `move` takes that mark off straight after, natively, and says so. If it
+prints a WARNING about a tag, tell the user: deleting the tag in the note and
+pressing Undo brings it back.
 
 ## The native text path (only when asked)
 
 `--path native` edits text and links through Notes' own model layer, so images,
-tables, tags and note-links are never rewritten. Use it **only when the user
-asks for it** by name; it is never a default, and never a way round a refusal
-of another path unless the user chooses it.
+tables, tags and note-links are never rewritten. Use it **only when the user asks
+for it**. It is never a default, and never a way round another path's refusal
+unless the user chooses it. It runs the same build check as above.
 
 ```bash
 notekit read "<note>" --format native --out /tmp/ws   # note.txt and meta.json
-# edit /tmp/ws/note.txt
+# edit /tmp/ws/note.txt, then:
 notekit edit "<note>" --from /tmp/ws --path native     # dry run, then --apply
 notekit append "<note>" --from addition.html --path native
+notekit append "<note>" --image photo.png --path native
 notekit rename "<note>" --title "New title" --path native
-notekit create --folder "<folder>" --from note.txt --path native   # text, links, items
+notekit create --folder "<folder>" --from note.txt --path native
 ```
 
-In `note.txt` a link is `[label](url)` and an attachment is a token such as
-`⟦image 1 photo.png⟧` or `⟦tag 2 #hub⟧`. Edit around the tokens, never inside
-them: every token must stay once and in order, or the edit is refused, except
-an image's, which may be deleted to take the image out. Add an image with
-`⟦image + /path/to/file.png⟧` on a line of its own, or with
-`append --image FILE --path native`. A
-checklist item's line starts with `- [ ] ` or `- [x] `: change it to tick or
-untick, write a new line with it to add an item, or add or remove it on a body
-line to turn that line into an item or back (a heading cannot become one). Escape
-a literal `[`, `]`, `\`, `⟦` or `⟧` with `\`. If the edit says the note changed
-since the read, read it again; do not edit `meta.json`. The addition for
-`append` is HTML of `div`, `p`, `br` and `a href` only. Notes can take more than
-ten minutes to upload a native text edit: when the command says "upload
-pending", tell the user; opening the note in Notes got it uploaded in testing.
+In `note.txt` a link is `[label](url)` and each attachment is a token such as
+`⟦image 1 photo.png⟧`, `⟦tag 2 #hub⟧` or `⟦note-link 3 → Weekend⟧`. Edit around
+the tokens, never inside them: every token must stay, once and in order, or the
+edit is refused. The exception is an image's token, which you may delete to take
+the image out. Add an image with `⟦image + /path/to/file.png⟧` on a line of its
+own, or with `append --image`. Escape a literal `[`, `]`, `\`, `⟦` or `⟧` with a
+`\`.
+
+A checklist item's line starts with `- [ ] `, or `- [x] ` when ticked. Change
+that to tick or untick the item, write a new line with it to add an item, or add
+or remove it on a line of body text to turn that line into an item or back (a
+heading cannot become one). An edited paragraph keeps its style, and a new line
+comes in as body text.
+
+`create --path native` takes a note.txt you write: the first line is the title,
+and links and checklist items work as above, but it cannot hold an attachment
+token. The addition for `append` is HTML of `div`, `p`, `br`, `span` and
+`a href` only. If the edit says the note changed since the read, read it again;
+do not edit `meta.json`.
+
+Notes uploads a native edit when it next syncs that note. For a note Notes has
+open, that has taken more than an hour. When the command says "upload pending",
+tell the user: nothing is lost while it waits, `notekit inspect` shows when it
+has happened, and opening the note in Notes got it uploaded within seconds in
+testing.
 
 ## Copying a note
 
-**A copy is invisible.** Apple Notes duplicates under the **same title** and the
-copy keeps the original's modification date, so nothing about it says "copy" and
-no listing sorted by name or date will separate the two. Compare content:
+**A copy is invisible.** Notes duplicates under the **same title**, and the copy
+keeps the original's modification date, so no listing by name or date separates
+the two, and searching titles for "copy" proves nothing. Compare content
+instead:
 
 ```bash
-notekit duplicates          # groups on the body hash; doctor reports the count too
+notekit duplicates          # groups notes by content; doctor reports the count
 ```
 
-Searching titles for the word "copy" finds nothing and proves nothing. That
-mistake left a duplicate of a 23,137 character hub note sitting undetected.
+`notekit copy` is a body write, so it takes `plain` notes only and refuses
+anything holding images, tables, link previews, tags or note-links.
+`--allow-link-loss` does not lift that, and AppleScript cannot copy a note
+either.
 
-`notekit copy` is a body write, so it handles `plain` notes only and refuses
-anything holding images, link previews or note-links. That refusal is correct and
-`--allow-link-loss` does not lift it. AppleScript cannot help either, Notes
-answers `-1717: Notes can not be copied`.
-
-**So copying a `rich` or `linked` note is a manual step.** Ask the user to hit
-File > Duplicate Note in the app, which copies the note internally and keeps
-everything, then run `notekit move` to put it where it belongs. `move` is
-body-safe on every note. Do not drive that menu yourself: the click lands on the
-app's own selection rather than the note you last addressed, and it will
-duplicate the wrong note.
-
-## Addressing
-
-Always by id or exact title. `notekit` refuses ambiguous titles and prints every
-match with its id, so pass one of those back rather than guessing.
+**So copying any other note is a manual step.** Ask the user to choose File >
+Duplicate Note in Notes, which keeps everything, then run `notekit move` to put
+the copy where it belongs. Do not drive that menu yourself: the click lands on
+the app's own selection, which may not be the note you last addressed.
 
 ## Working style
 
-- Every mutating command defaults to a dry run. Show the user the diff, get
-  agreement, then re-run with `--apply`.
-- Report what the oracle says after a write, not an assumption that it worked.
-  If it says the database has not caught up, say that rather than claiming
-  success.
+- Every mutating command is a dry run until `--apply`. Show the user the dry
+  run, get agreement, then re-run with `--apply`.
+- Report what the check after the write says, not an assumption that it worked.
+  If it says NOT yet verified, the database has not caught up: say so rather
+  than claiming success.
+- A write that loses anything is rolled back. If it says ROLLBACK INCOMPLETE,
+  tell the user and give them the snapshot path it names.
 - If a command refuses, say why in one line and offer the alternative. Do not
   work around a refusal.
