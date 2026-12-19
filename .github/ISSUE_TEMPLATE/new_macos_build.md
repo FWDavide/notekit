@@ -1,6 +1,6 @@
 ---
 name: New macOS build
-about: notekit refuses native writes on a macOS build it has not been checked against
+about: Report a macOS build notekit has not been checked on, or one where native writes refuse
 labels: macos-build
 ---
 

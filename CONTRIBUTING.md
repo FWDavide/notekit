@@ -54,8 +54,12 @@ build. Each file's header says what it touches.
 
 ## A new macOS build
 
-Native writes refuse on a macOS build notekit has not been checked against.
-To check yours:
+Native writes run on every macOS 27 release. Two builds, 26A434 and 26B131,
+were measured; on any other, the helper's manifest check guards each write and
+refuses if Apple has changed a private method notekit calls. Another macOS
+version refuses until it has been validated.
+
+After a macOS update, check yours:
 
 1. Run `notekit doctor --native`. Its manifest line compares every private
    method notekit calls with what it expects, and must say "all as expected".
@@ -63,5 +67,7 @@ To check yours:
    of your database, never the live one.
 3. Open an issue with the "New macOS build" template, with both outputs.
 
-A build that passes both is added to `VALIDATED_BUILDS` in
-`notekit/write_native.py`.
+A macOS 27 build that passes both is added to `VALIDATED_BUILDS` in
+`notekit/write_native.py`. For a new macOS version, the number its builds
+start with is also added to `SUPPORTED_MAJORS`, which is what lets native
+writes run on it.

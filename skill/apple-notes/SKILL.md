@@ -66,9 +66,9 @@ has image sizes to put back. **Before applying such an edit, tell the user** tha
 the note holds tags, note-links or sized images and that they are written
 through Apple's private framework, and show the dry run first.
 
-The helper checks the macOS build, and on one notekit has not validated it
-refuses, so an edit of a tagged or linked note refuses too, with nothing
-written. `notekit doctor --native` says whether this build is validated. Tell the
+Native writes run on macOS 27 only, and the helper refuses if Apple has changed
+any private method it calls. Then an edit of a tagged or linked note refuses
+too, with nothing written, and `notekit doctor --native` says why. Tell the
 user; do not look for another route. Typing tags back through the UI
 (`--finish ui`) is switched off (`NOTEKIT_TAG_TYPING=1`): do not set it unless
 the user asks, and it cannot put note-links back at all.

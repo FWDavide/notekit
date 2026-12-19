@@ -25,9 +25,9 @@ why.
 > **Status: beta (0.0.8).** It writes to your real notes, and Notes syncs
 > them to every device. Try it on a test folder first. Writing tags, note-links
 > and image sizes, and editing text with `--path native`, use Apple's private
-> frameworks, checked against the macOS builds listed under
-> [Requirements](#requirements); on any other build those writes refuse.
-> notekit is not affiliated with Apple.
+> frameworks, so those writes run on macOS 27 only (see
+> [Requirements](#requirements)) and refuse on any other version. notekit is
+> not affiliated with Apple.
 
 ## Why it exists
 
@@ -79,7 +79,7 @@ run it from:
 
 `notekit doctor` checks each one and says whether both helpers are installed.
 `notekit doctor --native` also runs the native helper's preflight: its private
-selectors, whether this macOS build is validated, and the replica IDs it keeps.
+selectors, whether this macOS build is supported, and the replica IDs it keeps.
 
 ## A first look
 
@@ -148,8 +148,8 @@ model layer (the private NotesShared framework) and makes each tag, note-link
 and View As size the way Notes makes one, in one save, beside a running
 Notes.app, which then uploads the change on its own. That can take a few
 minutes; `inspect` shows when it has happened. Before anything runs, the helper
-checks every private method it uses against a manifest, and it refuses on a
-macOS build that has not been validated. `edit` does this on its own whenever
+checks every private method it uses against a manifest, and it refuses if any
+has changed, or on any macOS version but 27. `edit` does this on its own whenever
 the note has tags or note-links, or a paste has image sizes to put back. A
 plain note never needs it, and the only other use is `--path native` below,
 which you ask for each time.
@@ -243,10 +243,13 @@ body.
 
 - macOS, with Notes set up. Reading and the headless and paste paths are
   tested on macOS 27.
-- Native writes (tags, note-links, sizes and `--path native` edits) only on
-  validated builds: 26A434 and 26B131. On another build they refuse, and so
-  does writing an edit to a note with tags or note-links; see
-  [CONTRIBUTING.md](CONTRIBUTING.md#a-new-macos-build) to validate one.
+- Native writes (tags, note-links, sizes and `--path native` edits) on macOS
+  27, any release. They were measured on builds 26A434 and 26B131. On any
+  other macOS 27 release, the helper's manifest check guards them: it refuses
+  if Apple has changed a private method notekit calls. On another macOS
+  version they refuse, and so does writing an edit to a note with tags or
+  note-links; see [CONTRIBUTING.md](CONTRIBUTING.md#a-new-macos-build) to
+  validate one.
 - Python 3.11 or later, which uv installs if needed, and Swift 5.9 or later
   to build the helpers.
 
