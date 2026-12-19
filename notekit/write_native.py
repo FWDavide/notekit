@@ -36,6 +36,7 @@ plan against the note before saving.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -48,9 +49,16 @@ from .db import Store
 HELPER = helpers.find("notekit-native")
 
 #: macOS builds whose NotesShared has been checked against the manifest and run
-#: through the tests. A build not listed refuses until it has been: see
-#: CONTRIBUTING.md, "A new macOS build".
+#: through the store-copy tests.
 VALIDATED_BUILDS = {"26A434", "26B131"}
+
+#: The macOS versions native writes run on, by the number a build starts with:
+#: 26 is macOS 27. Any release of one runs, validated or not, because two guards
+#: stand in for the measurement: the helper refuses if any private method in its
+#: manifest has changed or gone, and every write is checked against the database
+#: afterwards and rolled back on a loss. Another version refuses until it has
+#: been validated: see CONTRIBUTING.md, "A new macOS build".
+SUPPORTED_MAJORS = {"26": "macOS 27"}
 
 UPLOAD_TIMEOUT = 60.0
 
@@ -75,6 +83,21 @@ def macos_build() -> str:
     return subprocess.run(
         ["sw_vers", "-buildVersion"], capture_output=True, text=True, timeout=10
     ).stdout.strip()
+
+
+def build_status(build: str) -> str:
+    """`validated` for a build measured itself, `supported` for another
+    release of a supported macOS version, `unsupported` for anything else."""
+    if build in VALIDATED_BUILDS:
+        return "validated"
+    match = re.match(r"(\d+)[A-Z]", build)
+    if match and match.group(1) in SUPPORTED_MAJORS:
+        return "supported"
+    return "unsupported"
+
+
+def supported_versions() -> str:
+    return ", ".join(sorted(SUPPORTED_MAJORS.values()))
 
 
 def run(command: str, request: dict | None = None, timeout: int = 120) -> dict:
@@ -104,10 +127,10 @@ def preflight() -> list[str]:
         ]
     problems = []
     build = macos_build()
-    if build not in VALIDATED_BUILDS:
+    if build_status(build) == "unsupported":
         problems.append(
-            f"macOS build {build} has not been validated for native writes "
-            f"(validated: {', '.join(sorted(VALIDATED_BUILDS))})"
+            f"macOS build {build} is not on a version notekit supports for native "
+            f"writes ({supported_versions()})"
         )
     report = run("preflight")
     if not report.get("ok"):

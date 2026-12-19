@@ -132,7 +132,7 @@ def cmd_doctor(args) -> int:
                 print(f"                   - {problem}")
         else:
             print(f"  native helper    ok, {write_native.HELPER}, macOS build "
-                  f"{write_native.macos_build()} validated")
+                  f"{_build_phrase(write_native.macos_build())}")
     else:
         print("  native helper    not installed: edits of tagged, linked or sized")
         print("                   notes refuse")
@@ -167,9 +167,8 @@ def _doctor_native() -> bool:
     for problem in report.get("problems") or ([report["error"]] if report.get("error") else []):
         print(f"                   - {problem}")
     build = write_native.macos_build()
-    validated = build in write_native.VALIDATED_BUILDS
-    print(f"    macOS build    {build}, " + ("validated" if validated else
-          f"NOT validated (validated: {', '.join(sorted(write_native.VALIDATED_BUILDS))})"))
+    supported = write_native.build_status(build) != "unsupported"
+    print(f"    macOS build    {_build_phrase(build)}")
     running = write_native.notes_running()
     print(f"    Notes.app      {'running' if running else 'not running'}; a native write "
           "leaves it as it is, and Notes uploads the note on its own")
@@ -188,7 +187,19 @@ def _doctor_native() -> bool:
     else:
         print("    replica IDs    none yet; the first native write makes one per account")
     print(f"                   kept in {replica_mod.ROOT}")
-    return good and validated
+    return good and supported
+
+
+def _build_phrase(build: str) -> str:
+    """How doctor names this Mac's build for native writes."""
+    status = write_native.build_status(build)
+    if status == "validated":
+        return f"{build}, validated"
+    if status == "supported":
+        return (f"{build}, supported ({write_native.supported_versions()}); "
+                f"validated: {', '.join(sorted(write_native.VALIDATED_BUILDS))}")
+    return (f"{build}, NOT supported: native writes run on "
+            f"{write_native.supported_versions()}")
 
 
 def cmd_tree(args) -> int:

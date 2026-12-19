@@ -222,11 +222,15 @@ def test_doctor_native_reports_the_helper_build_and_replicas(monkeypatch, capsys
     monkeypatch.setattr(write_native, "notes_running", lambda: True)
     monkeypatch.setattr(replica, "ROOT", tmp_path)
     monkeypatch.setattr(replica, "hardware_uuid", lambda: "H")
-    assert cli._doctor_native() is False  # an unvalidated build is not ok
+    assert cli._doctor_native() is False  # another macOS version is not ok
     said = capsys.readouterr().out
     assert "44 private selectors, all as expected" in said
-    assert "99Z999, NOT validated" in said
+    assert "99Z999, NOT supported: native writes run on macOS 27" in said
     assert "none yet" in said
+
+    monkeypatch.setattr(write_native, "macos_build", lambda: "26C123")
+    assert cli._doctor_native() is True  # any macOS 27 release is
+    assert "26C123, supported (macOS 27); validated: 26A434, 26B131" in capsys.readouterr().out
 
     monkeypatch.setattr(write_native, "available", lambda: False)
     assert cli._doctor_native() is False

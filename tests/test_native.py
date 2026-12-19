@@ -132,10 +132,40 @@ def test_a_missing_helper_is_a_refusal(monkeypatch, tmp_path):
     assert "not installed" in wn.preflight()[0]
 
 
-def test_an_unvalidated_build_is_a_refusal(monkeypatch, tmp_path):
+def test_a_build_of_another_macos_version_is_a_refusal(monkeypatch, tmp_path):
     monkeypatch.setattr(wn, "HELPER", fake_helper(tmp_path, {"ok": True}))
     monkeypatch.setattr(wn, "macos_build", lambda: "99Z999")
-    assert any("not been validated" in p for p in wn.preflight())
+    assert any("not on a version notekit supports" in p for p in wn.preflight())
+
+
+@pytest.mark.parametrize("build", ["26A434", "26B131", "26C123", "26E5034a"])
+def test_every_macos_27_build_runs(monkeypatch, tmp_path, build):
+    """Validated or not, a macOS 27 build runs: the helper's manifest check and
+    the check after the write are what guard a release not measured itself."""
+    monkeypatch.setattr(wn, "HELPER", fake_helper(tmp_path, {"ok": True}))
+    monkeypatch.setattr(wn, "macos_build", lambda: build)
+    assert wn.preflight() == []
+
+
+def test_a_macos_27_build_still_refuses_when_the_manifest_changed(monkeypatch, tmp_path):
+    monkeypatch.setattr(wn, "HELPER", fake_helper(
+        tmp_path, {"ok": False, "error": "ICNote noteWithIdentifier:context: changed"}))
+    monkeypatch.setattr(wn, "macos_build", lambda: "26C123")
+    assert any("preflight failed" in p and "changed" in p for p in wn.preflight())
+
+
+@pytest.mark.parametrize("build, status", [
+    ("26A434", "validated"),
+    ("26B131", "validated"),
+    ("26C123", "supported"),
+    ("26E5034a", "supported"),
+    ("25F71", "unsupported"),   # macOS 26
+    ("27A5287g", "unsupported"),  # macOS 28
+    ("2", "unsupported"),
+    ("", "unsupported"),
+])
+def test_build_status(build, status):
+    assert wn.build_status(build) == status
 
 
 def test_a_helper_refusal_becomes_an_error(monkeypatch, tmp_path):
