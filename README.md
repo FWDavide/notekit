@@ -17,9 +17,10 @@ why.
 
 > **Status: beta (0.0.7).** It writes to your real notes, and Notes syncs
 > them to every device. Try it on a test folder first. Writing tags, note-links
-> and image sizes uses Apple's private frameworks, checked against the macOS
-> builds listed under [Requirements](#requirements); on any other build those
-> writes refuse. notekit is not affiliated with Apple.
+> and image sizes, and editing text with `--path native`, use Apple's private
+> frameworks, checked against the macOS builds listed under
+> [Requirements](#requirements); on any other build those writes refuse.
+> notekit is not affiliated with Apple.
 
 ## Why it exists
 
@@ -125,9 +126,9 @@ AppleScript id. Run `notekit <command> --help` for the options.
 | `rich` | images, tables, link previews | the paste path (`--path paste`), then tags, note-links and sizes written natively |
 | `checklist`, `locked`, `shared` | | refused |
 
-`append`, `rename` and `copy` take `plain` notes only, unless you ask for the
-native path below. `move` and `trash` work on every note, since they never
-rewrite the body.
+`append` and `rename` take `plain` notes only, unless you ask for the native
+path below, and `copy` takes `plain` notes only. `move` and `trash` work on
+every note, since they never rewrite the body.
 
 **The paste path** converts the body to rich text and pastes it into Notes
 through the clipboard and the Accessibility API, the only route that carries
@@ -141,7 +142,10 @@ and View As size the way Notes makes one, in one save, beside a running
 Notes.app, which then uploads the change on its own. That can take a few
 minutes; `inspect` shows when it has happened. Before anything runs, the helper
 checks every private method it uses against a manifest, and it refuses on a
-macOS build that has not been validated.
+macOS build that has not been validated. `edit` does this on its own whenever
+the note has tags or note-links, or a paste has image sizes to put back. A
+plain note never needs it, and the only other use is `--path native` below,
+which you ask for each time.
 
 In a working set, a tag is `<img data-notekit-tag="#hub">` and a note-link is
 `<img data-notekit-link="UUID" alt="title">`. Keep one to keep it, delete it to
@@ -213,8 +217,9 @@ that folder into `~/.claude/skills/` and allow `Bash(notekit:*)`.
 
 For a client that cannot run a shell, there is an MCP server. Its tool schemas
 cost about 1,700 tokens of context in every session, against about 70 for the
-skill's description, which is why the skill comes first. Install the extra and
-register the server:
+skill's description, which is why the skill comes first. The Homebrew install
+leaves the server out, so install from source, then add the extra and register
+the server:
 
 ```bash
 uv tool install --editable '.[mcp]'      # in the clone; replaces the plain install
@@ -231,8 +236,9 @@ body.
 
 - macOS, with Notes set up. Reading and the headless and paste paths are
   tested on macOS 27.
-- Native writes (tags, note-links and sizes) only on validated builds:
-  26A434 and 26B131. On another build they refuse; see
+- Native writes (tags, note-links, sizes and `--path native` edits) only on
+  validated builds: 26A434 and 26B131. On another build they refuse, and so
+  does writing an edit to a note with tags or note-links; see
   [CONTRIBUTING.md](CONTRIBUTING.md#a-new-macos-build) to validate one.
 - Python 3.11 or later, which uv installs if needed, and Swift 5.9 or later
   to build the helpers.
