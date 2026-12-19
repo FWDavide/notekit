@@ -99,7 +99,7 @@ every link in a note on the first read-modify-write cycle.
 
 server = MCPServer(
     name="notekit",
-    version="0.1.0",
+    version="0.0.7",
     instructions=INSTRUCTIONS,
 )
 

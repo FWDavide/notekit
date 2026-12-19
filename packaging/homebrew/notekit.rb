@@ -12,7 +12,7 @@ class Notekit < Formula
 
   desc "Read and edit Apple Notes without silently losing links, images or tags"
   homepage "https://github.com/FWDavide/notekit"
-  url "https://github.com/FWDavide/notekit/archive/refs/tags/v0.1.0.tar.gz"
+  url "https://github.com/FWDavide/notekit/archive/refs/tags/v0.0.7.tar.gz"
   sha256 "FILL_IN_FROM_THE_RELEASE_ARCHIVE"
   license "MIT"
 
