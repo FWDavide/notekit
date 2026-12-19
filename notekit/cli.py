@@ -398,7 +398,11 @@ def cmd_show(args) -> int:
         ref = ids.resolve(store, args.note)
         note = store.note_by_pk(ref.pk)
         folders = store.folders()
+        # The note's own UUID, uppercase as a working set writes it: put it in
+        # <img data-notekit-link="UUID"> in another note to link to this one.
+        uuid = store.note_identifier(ref.pk)
         print(f"  id        {ref.applescript_id}")
+        print(f"  uuid      {uuid.upper() if uuid else '-'}")
         print(f"  title     {note.title!r}")
         print(f"  folder    {store.folder_path(folders, note.folder_pk)}")
         print(f"  created   {_ts(note.created)}")
@@ -2084,7 +2088,8 @@ def build_parser() -> argparse.ArgumentParser:
     find.add_argument("query")
     find.set_defaults(func=cmd_find)
 
-    show = sub.add_parser("show", help="metadata for one note")
+    show = sub.add_parser(
+        "show", help="metadata for one note, with the UUID a note-link to it takes")
     show.add_argument("note", help="id, pNNN, or title")
     show.set_defaults(func=cmd_show)
 
