@@ -1,6 +1,6 @@
 {
   "name": "notekit",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "Teaches Claude to read, search and edit Apple Notes safely with the notekit CLI, which must be installed separately",
   "author": {
     "name": "Davide Casarin",

@@ -22,7 +22,7 @@ checked against the Notes database afterwards, and is rolled back if anything
 was lost. Where no write can keep what a note holds, notekit refuses and says
 why.
 
-> **Status: beta (0.0.8).** It writes to your real notes, and Notes syncs
+> **Status: beta (0.0.9).** It writes to your real notes, and Notes syncs
 > them to every device. Try it on a test folder first. Writing tags, note-links
 > and image sizes, and editing text with `--path native`, use Apple's private
 > frameworks, so those writes run on macOS 27 only (see

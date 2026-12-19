@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "notekit"
-version = "0.0.8"
+version = "0.0.9"
 description = "Read and edit Apple Notes on macOS without silently losing links, images or tags"
 readme = "README.md"
 license = "MIT"
