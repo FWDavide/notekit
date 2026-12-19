@@ -149,8 +149,8 @@ which you ask for each time.
 
 In a working set, a tag is `<img data-notekit-tag="#hub">` and a note-link is
 `<img data-notekit-link="UUID" alt="title">`. Keep one to keep it, delete it to
-remove it, or add one to add it. An image keeps its size unless you change its
-`data-notekit-size`.
+remove it, or add one to add it: `notekit show` prints the UUID of the note to
+link to. An image keeps its size unless you change its `data-notekit-size`.
 
 ### Editing text natively (opt in)
 
