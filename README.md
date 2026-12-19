@@ -9,6 +9,13 @@
   <em>It refuses rather than damages.</em>
 </p>
 
+<p align="center">
+  <a href="https://github.com/FWDavide/notekit/actions/workflows/ci.yml"><img src="https://github.com/FWDavide/notekit/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/FWDavide/notekit/releases/latest"><img src="https://img.shields.io/github/v/release/FWDavide/notekit" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/FWDavide/notekit" alt="License: MIT"></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/macOS-27-black?logo=apple" alt="macOS 27"></a>
+</p>
+
 notekit is a command-line tool for reading and editing Apple Notes from a
 script or an AI agent. Every write is a dry run until you say `--apply`, is
 checked against the Notes database afterwards, and is rolled back if anything
