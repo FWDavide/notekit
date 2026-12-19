@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "notekit"
+version = "0.1.0"
+description = "Read and edit Apple Notes on macOS without silently losing links, images or tags"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Davide Casarin" }]
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["apple-notes", "macos", "notes", "cli", "mcp"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: MacOS X",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://github.com/FWDavide/notekit"
+Issues = "https://github.com/FWDavide/notekit/issues"
+
+# The MCP server's dependency is optional. notekit is meant to be driven as a
+# CLI: a skill teaches the commands and Bash runs them. Tool schemas would cost
+# about 1,700 tokens of context in every session, including the majority that
+# never touch Apple Notes, against about 70 for a skill description line. The
+# server is for a client that cannot run a local binary: install the extra and
+# register `notekit-mcp` with the client.
+[project.optional-dependencies]
+mcp = ["mcp>=2.0"]
+
+# What a clone needs to test and lint. `uv sync` installs it by default.
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.17"]
+
+[project.scripts]
+notekit = "notekit.cli:main"
+notekit-mcp = "notekit.mcp_server:main"
+
+[tool.setuptools]
+packages = ["notekit"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+# E501: long lines are mostly prose in messages and docstrings, kept whole on
+# purpose. E741: `l` is used as a line variable in a few short comprehensions.
+ignore = ["E501", "E741"]

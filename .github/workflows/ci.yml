@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    # The helpers link AppKit and load private frameworks, so macOS only. CI
+    # has no Notes database: tests that need one skip, and the live tests,
+    # which write to real notes, never run here (see CONTRIBUTING.md).
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: uv sync --locked --all-extras
+      - name: Lint
+        run: uv run ruff check notekit tests
+      - name: Unit tests
+        run: uv run pytest -q
+      - name: Build the helpers
+        working-directory: bridge
+        run: swift build -c release
