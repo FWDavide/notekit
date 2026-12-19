@@ -6,6 +6,19 @@
   both Swift helpers from source and installs the Python package into a
   private virtualenv, where notekit finds the helpers (`notekit/helpers.py`).
   For a new release, update `url` and `sha256` in both.
+- `../.claude-plugin/` makes the repository a Claude Code plugin marketplace
+  holding one plugin, the skill in `skill/`. A user's install stays on the
+  plugin's `version` until it changes, so it moves with each release.
+
+## A release
+
+1. Set the version in `pyproject.toml` (then `uv lock`), in
+   `notekit/mcp_server.py`, in the README's status line and in
+   `.claude-plugin/plugin.json`. Push, and wait for CI.
+2. Tag `vX.Y.Z` on that commit, push the tag, and create the GitHub release.
+3. Set the formula's `url` to the tag's archive and `sha256` to its hash
+   (`curl -fsSL <url> | shasum -a 256`), in the tap and here. Check it with
+   `brew install` and `brew audit --strict FWDavide/notekit/notekit`.
 
 ## Signing and notarisation
 

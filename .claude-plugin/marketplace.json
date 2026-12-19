@@ -1,0 +1,15 @@
+{
+  "name": "notekit",
+  "description": "notekit's skill for Claude Code: read and edit Apple Notes without silently losing links, images or tags",
+  "owner": {
+    "name": "Davide Casarin",
+    "url": "https://github.com/FWDavide"
+  },
+  "plugins": [
+    {
+      "name": "notekit",
+      "source": "./",
+      "description": "Teaches Claude to read, search and edit Apple Notes safely with the notekit CLI, which must be installed separately"
+    }
+  ]
+}

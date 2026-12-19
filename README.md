@@ -219,8 +219,21 @@ uploaded within seconds in testing. Nothing is lost while it waits.
 
 notekit was built to be driven by an agent through a shell, with a skill that
 teaches it the commands and the safety rules:
-[skill/apple-notes/SKILL.md](skill/apple-notes/SKILL.md). For Claude Code, copy
-that folder into `~/.claude/skills/` and allow `Bash(notekit:*)`.
+[skill/apple-notes/SKILL.md](skill/apple-notes/SKILL.md).
+
+For Claude Code, install notekit first, then the skill as a plugin, in Claude
+Code:
+
+```
+/plugin install notekit --marketplace FWDavide/notekit
+```
+
+Before Claude Code 2.1.275, that takes two commands:
+`/plugin marketplace add FWDavide/notekit`, then
+`/plugin install notekit@notekit`. The skill is then `notekit:apple-notes`.
+Allow `Bash(notekit:*)` in your permissions, or approve each command as it
+runs. Update it with `claude plugin update notekit@notekit`. For another agent,
+use the skill folder as it is.
 
 For a client that cannot run a shell, there is an MCP server. Its tool schemas
 cost about 1,700 tokens of context in every session, against about 70 for the

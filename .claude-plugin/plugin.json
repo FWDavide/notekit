@@ -1,0 +1,14 @@
+{
+  "name": "notekit",
+  "version": "0.0.8",
+  "description": "Teaches Claude to read, search and edit Apple Notes safely with the notekit CLI, which must be installed separately",
+  "author": {
+    "name": "Davide Casarin",
+    "url": "https://github.com/FWDavide"
+  },
+  "homepage": "https://github.com/FWDavide/notekit",
+  "repository": "https://github.com/FWDavide/notekit",
+  "license": "MIT",
+  "keywords": ["apple-notes", "notes", "macos", "cli"],
+  "skills": ["./skill/"]
+}
