@@ -1,8 +1,12 @@
-# Homebrew formula for notekit, for the tap repository FWDavide/homebrew-notekit
-# (`brew tap FWDavide/notekit`).
+# A copy of Formula/notekit.rb in the tap FWDavide/homebrew-notekit, which is
+# the one `brew install FWDavide/notekit/notekit` uses. Keep the two the same.
 #
-# Before publishing: tag the release, and fill in `sha256` from that tag's
-# archive (`brew fetch --build-from-source ./notekit.rb` prints it).
+#   brew install FWDavide/notekit/notekit
+#
+# For a new release: tag it in FWDavide/notekit, set `url` to the tag's
+# archive and `sha256` to that archive's hash
+# (`curl -fsSL <url> | shasum -a 256`), then check it with
+# `brew audit --strict FWDavide/notekit/notekit`.
 #
 # It builds both Swift helpers from source and installs the Python package into
 # a private virtualenv. notekit finds the helpers next to its own Python
@@ -13,7 +17,7 @@ class Notekit < Formula
   desc "Read and edit Apple Notes without silently losing links, images or tags"
   homepage "https://github.com/FWDavide/notekit"
   url "https://github.com/FWDavide/notekit/archive/refs/tags/v0.0.7.tar.gz"
-  sha256 "FILL_IN_FROM_THE_RELEASE_ARCHIVE"
+  sha256 "50de2b9e7e87974f2dcef7e2253d3c497b156ac8c646ca5dd95f4ac8c6eac0a6"
   license "MIT"
 
   depends_on xcode: ["16.0", :build]

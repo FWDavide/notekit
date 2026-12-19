@@ -42,8 +42,7 @@ on purpose.
 
 ## Install
 
-With Homebrew (builds both helpers from source; needs Xcode or the Command
-Line Tools):
+With Homebrew (builds both helpers from source; needs Xcode 16 or later):
 
 ```bash
 brew install FWDavide/notekit/notekit

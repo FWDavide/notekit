@@ -1,8 +1,11 @@
 # Packaging
 
-- `homebrew/notekit.rb` is the formula for a tap. It builds both Swift
-  helpers from source and installs the Python package into a private
-  virtualenv, where notekit finds the helpers (`notekit/helpers.py`).
+- `homebrew/notekit.rb` is a copy of the formula in the tap
+  [FWDavide/homebrew-notekit](https://github.com/FWDavide/homebrew-notekit),
+  which is the one `brew install FWDavide/notekit/notekit` uses. It builds
+  both Swift helpers from source and installs the Python package into a
+  private virtualenv, where notekit finds the helpers (`notekit/helpers.py`).
+  For a new release, update `url` and `sha256` in both.
 
 ## Signing and notarisation
 
