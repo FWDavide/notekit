@@ -47,12 +47,12 @@ TIMEOUT = 180
 INSTRUCTIONS = """
 notekit reads and edits Apple Notes without silent data loss.
 
-Always run notes_inspect before editing anything. Many notes cannot take a
-plain headless edit, and the reason is usually invisible: a note can look like
+Always run notes_inspect before editing anything. Writes take the native path
+by default, below. Many notes cannot take a headless edit, and the reason is usually invisible: a note can look like
 plain text and still hold note-links or tags, which the body read returns as
 bare line breaks.
 
-Classes and what they allow:
+Classes and what the other paths allow (native takes all but locked and shared):
   plain      text only. edit, append, rename and copy all work.
   tagged     holds #tags. notes_edit writes the tags back natively,
              through Notes' own model layer, with Notes.app left open, and
@@ -67,8 +67,8 @@ Classes and what they allow:
              allow_size_loss=True writes anyway, only when the user has
              agreed to set the sizes again by hand.
   checklist  refused on the headless and paste paths: checked state cannot
-             survive a body write. The native path, when the user asks for
-             it, edits, ticks and adds items.
+             survive a body write. The native path edits,
+             ticks and adds items.
   locked     password protected, refused.
 
 In a working set, a tag is <img data-notekit-tag="#name"> and a note-link is
@@ -84,7 +84,8 @@ seconds and needs Accessibility permission. Tell the user before running it.
 The native text path (path="native" on notes_read with format="native",
 notes_edit, notes_append, notes_rename and notes_create) edits text and links through Notes'
 own model layer, so images, tables, tags and note-links are never rewritten.
-Use it ONLY when the user asks for it. notes_read with format="native" writes
+It is the DEFAULT for every write; use another path only for what it cannot do,
+and tell the user why first. notes_read with format="native" writes
 note.txt: links are [label](url), attachments are tokens like ⟦image 1⟧ that
 must stay once and in order (an image's token may be deleted, which takes the
 image out), a new image is ⟦image + /path/to/file.png⟧ on a line of its own,
@@ -167,15 +168,15 @@ def notes_inspect(note: str) -> str:
 
 @server.tool(
     description=(
-        "Decompose a note into an editable working set at `out`: body.html with "
-        "images replaced by placeholders, media/ holding the real bytes, and the "
-        "attachment inventory. Edit body.html, then call notes_edit. Returns "
-        "paths and a summary, never the note body itself. Do not read files "
-        "under media/. format='native', only when the user asks for the native "
-        "path, writes note.txt for notes_edit with path='native' instead."
+        "Decompose a note into an editable working set at `out`: note.txt, its "
+        "text with links and attachment tokens. Edit note.txt, then call "
+        "notes_edit. Returns paths and a summary, never the note body itself. "
+        "format='html', for path='headless' or 'paste', writes body.html with "
+        "images replaced by placeholders and media/ holding the real bytes "
+        "instead. Do not read files under media/."
     )
 )
-def notes_read(note: str, out: str, force: bool = False, format: str = "html") -> str:
+def notes_read(note: str, out: str, force: bool = False, format: str = "native") -> str:
     if format not in ("html", "native"):
         return "error: format must be 'html' or 'native'"
     return _run(["read", note, "--out", out, "--format", format]
@@ -185,21 +186,21 @@ def notes_read(note: str, out: str, force: bool = False, format: str = "html") -
 @server.tool(
     description=(
         "Write a working set back to its note. Dry run unless apply=True. "
-        "path='headless' is safe and fast but refuses notes holding images, "
+        "path='native', the default, edits only the text and links that "
+        "changed. The other paths take a working set from notes_read with "
+        "format='html': path='headless' refuses notes holding images, "
         "tables or link previews. path='paste' handles those, but drives the "
         "user interface for a few seconds and needs Accessibility permission, "
         "so warn the user first. A note with tags or note-links, on either "
-        "path, has them written back natively through Notes' own model layer "
-        "afterwards; tell the user about that too. path='native', only when the "
-        "user asks for it, takes a working set from notes_read with "
-        "format='native' and edits only the text and links that changed."
+        "of those, has them written back natively through Notes' own model layer "
+        "afterwards; tell the user about that too."
     )
 )
 def notes_edit(
     note: str,
     from_dir: str,
     apply: bool = False,
-    path: str = "headless",
+    path: str = "native",
     allow_link_loss: bool = False,
     allow_size_loss: bool = False,
 ) -> str:
@@ -215,17 +216,17 @@ def notes_edit(
 
 @server.tool(
     description=(
-        "Append the contents of an HTML file to the end of a note, restoring "
-        "the note's links first so they survive. Dry run unless apply=True. "
-        "path='native', only when the user asks for it, adds text and links "
+        "Append the contents of an HTML file to the end of a note. Dry run "
+        "unless apply=True. path='native', the default, adds text and links "
         "(div, p, br and a href only) without rewriting the note, on any note "
         "but a locked or shared one, and with images=[paths] adds image files, "
-        "each on a line of its own; from_file may then be empty."
+        "each on a line of its own; from_file may then be empty. "
+        "path='headless' rewrites the body, on plain notes only."
     )
 )
 def notes_append(
     note: str, from_file: str = "", apply: bool = False, allow_link_loss: bool = False,
-    path: str = "headless", images: list[str] | None = None,
+    path: str = "native", images: list[str] | None = None,
 ) -> str:
     if path not in ("headless", "native"):
         return "error: path must be 'headless' or 'native'"
@@ -242,15 +243,14 @@ def notes_append(
 
 @server.tool(
     description=(
-        "Create a note in a folder from an HTML file. The first line becomes "
-        "the title. Dry run unless apply=True. path='native', only when the user "
-        "asks for it, takes a note.txt instead (text, [label](url) links and "
-        "- [ ] checklist items, no attachment tokens) and makes the note "
-        "through Notes' own model layer."
+        "Create a note in a folder from a note.txt (text, [label](url) links "
+        "and - [ ] checklist items, no attachment tokens), through Notes' own "
+        "model layer. The first line becomes the title. Dry run unless "
+        "apply=True. path='headless' takes an HTML file instead."
     )
 )
 def notes_create(folder: str, from_file: str, apply: bool = False,
-                 path: str = "headless") -> str:
+                 path: str = "native") -> str:
     if path not in ("headless", "native"):
         return "error: path must be 'headless' or 'native'"
     return _run(["create", "--folder", folder, "--from", from_file, "--path", path]
@@ -280,16 +280,15 @@ def notes_copy(
 
 @server.tool(
     description=(
-        "Change a note's title. This rewrites the first line of the body, so it "
-        "carries the same restrictions as editing. Dry run unless apply=True. "
-        "path='native', only when the user asks for it, edits just the first "
-        "line through Notes' own model layer, on any note but a locked or "
-        "shared one."
+        "Change a note's title. Dry run unless apply=True. path='native', the "
+        "default, edits just the first line through Notes' own model layer, on "
+        "any note but a locked or shared one. path='headless' rewrites the "
+        "body, on plain notes only."
     )
 )
 def notes_rename(
     note: str, title: str, apply: bool = False, allow_link_loss: bool = False,
-    path: str = "headless",
+    path: str = "native",
 ) -> str:
     if path not in ("headless", "native"):
         return "error: path must be 'headless' or 'native'"

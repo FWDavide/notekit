@@ -171,12 +171,12 @@ def main() -> int:
                                              "a plain line to edit", "a line to delete",
                                              "the last line"])
     ws = SCRATCH / "a-ws"
-    cli("read", f"p{a}", "--out", str(ws), "--force")
+    cli("read", "--format", "html", f"p{a}", "--out", str(ws), "--force")
     body = (ws / "body.html").read_text(encoding="utf-8")
     body = body.replace("WHERE-TAG", f'<img data-notekit-tag="{TAG}">')
     body = body.replace("WHERE-LINK", f'<img data-notekit-link="{target}">')
     (ws / "body.html").write_text(body, encoding="utf-8")
-    code, out = cli("edit", f"p{a}", "--from", str(ws), "--apply")
+    code, out = cli("edit", "--path", "headless", f"p{a}", "--from", str(ws), "--apply")
     _, oa, ca = state(a)
     check("setup: tag and chip written natively", code == 0 and oa.hashtags == [TAG]
           and ca == [target], f"exit {code}, tags {oa.hashtags}, chips {ca}")

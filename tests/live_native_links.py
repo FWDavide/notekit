@@ -89,7 +89,7 @@ def wait_for(title: str, timeout: float = 40) -> int:
 
 def read(pk: int, label: str) -> Path:
     out = SCRATCH / label
-    code, text = cli("read", f"p{pk}", "--out", str(out), "--force")
+    code, text = cli("read", "--format", "html", f"p{pk}", "--out", str(out), "--force")
     if code != 0:
         raise RuntimeError(f"read failed: {text}")
     return out
@@ -146,7 +146,7 @@ def main() -> int:
     # L1: a chip added on the headless path
     ws = read(lpk, "l1")
     edit_body(ws, "WHERE-LINK", link(target))
-    code, out = cli("edit", f"p{lpk}", "--from", str(ws), "--apply")
+    code, out = cli("edit", "--path", "headless", f"p{lpk}", "--from", str(ws), "--apply")
     t1, o1, c1, bad1 = state(lpk)
     check("L1 exits cleanly", code == 0, f"exit {code}")
     check("L1 the chip opens the target", c1 == [target], str(c1))
@@ -158,7 +158,7 @@ def main() -> int:
     ws = read(lpk, "l2")
     placed = chips.placeholders_in((ws / "body.html").read_text(encoding="utf-8"))
     check("L2 read carries the chip as a placeholder", placed == [target], str(placed))
-    code, out = cli("edit", f"p{lpk}", "--from", str(ws), "--apply")
+    code, out = cli("edit", "--path", "headless", f"p{lpk}", "--from", str(ws), "--apply")
     t2, o2, c2, bad2 = state(lpk)
     check("L2 no-op exits cleanly", code == 0, f"exit {code}")
     check("L2 identical text", t2 == t1, "" if t2 == t1 else f"{show(t1)!r} -> {show(t2)!r}")
@@ -205,7 +205,7 @@ def main() -> int:
     ws = read(lpk, "l3")
     body = (ws / "body.html").read_text(encoding="utf-8")
     (ws / "body.html").write_text(chips.PLACEHOLDER.sub("", body), encoding="utf-8")
-    code, out = cli("edit", f"p{lpk}", "--from", str(ws), "--apply")
+    code, out = cli("edit", "--path", "headless", f"p{lpk}", "--from", str(ws), "--apply")
     t3, o3, c3, _ = state(lpk)
     check("L3 removal exits cleanly", code == 0, f"exit {code}")
     check("L3 removal not reported as loss", "lost" not in out)

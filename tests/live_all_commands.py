@@ -66,7 +66,7 @@ def main() -> int:
     made: list[str] = []
     try:
         # ---- create ----
-        proc = run("create", "--folder", SANDBOX, "--from", str(src), "--apply")
+        proc = run("create", "--path", "headless", "--folder", SANDBOX, "--from", str(src), "--apply")
         check("create exits 0", proc.returncode == 0, proc.stderr.strip()[:80])
         time.sleep(2.5)
         with Store() as store:
@@ -86,7 +86,7 @@ def main() -> int:
         # ---- append ----
         add = Path("/tmp/notekit-add.html")
         add.write_text(ADDITION, encoding="utf-8")
-        proc = run("append", f"p{pk}", "--from", str(add), "--apply")
+        proc = run("append", "--path", "headless", f"p{pk}", "--from", str(add), "--apply")
         check("append exits 0", proc.returncode == 0, proc.stdout.strip()[-70:])
         time.sleep(2.5)
         _, _, links1, text1 = state(pk)
@@ -96,7 +96,7 @@ def main() -> int:
         check("append added its link", len(links1) == 3, f"{len(links1)} links")
 
         # ---- rename ----
-        proc = run("rename", f"p{pk}", "--title", "renamed_probe", "--apply")
+        proc = run("rename", "--path", "headless", f"p{pk}", "--title", "renamed_probe", "--apply")
         check("rename exits 0", proc.returncode == 0, proc.stdout.strip()[-70:])
         time.sleep(2.5)
         title2, _, links2, _ = state(pk)

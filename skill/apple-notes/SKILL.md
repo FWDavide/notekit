@@ -42,9 +42,9 @@ notekit inspect "<note>"
 ```
 
 This prints the note's class and what it holds. **Write with `--path native` by
-default for every class but `locked` and `shared`**, below. The CLI itself does not default to it, so
-pass the flag every time. The last column, like the write path `inspect` prints,
-is the fallback for when native cannot do the job:
+default for every class but `locked` and `shared`**, below. notekit defaults to
+it too, so the flag can be left out. The last column, which `inspect` prints as
+"without it", is the fallback for when native cannot do the job:
 
 | Class | What it holds | How `edit` writes it without `--path native` |
 |---|---|---|
@@ -78,10 +78,11 @@ the user asks, and it cannot put note-links back at all.
 
 ## Reading a note for a fallback edit
 
-For a native edit, read with `--format native` instead, below.
+A plain `notekit read` is native, below. Pass `--format html` for a fallback edit,
+and give `edit` its `--path headless` or `--path paste`.
 
 ```bash
-notekit read "<note>" --out /tmp/ws
+notekit read "<note>" --format html --out /tmp/ws
 ```
 
 This writes a working set: `body.html` with each image replaced by a
@@ -104,12 +105,12 @@ Never `cat` a raw note body, and never read `media/` files into context.
 | Command | Works on | Notes |
 |---|---|---|
 | `doctor`, `tree`, `ls`, `find`, `show`, `inspect`, `duplicates` | every note | read only |
-| `read` | every note | writes a working set; never `cat` a raw body |
+| `read` | every note | writes a native working set, or an HTML one with `--format html`; never `cat` a raw body |
 | `edit`, `append`, `rename`, `create` with `--path native` | every class but `locked`, `shared` | **the default for every write**, below |
-| `edit` | `plain`, `tagged`, `linked` | fallback; tags and note-links written natively, so tell the user first |
+| `edit --path headless` | `plain`, `tagged`, `linked` | fallback; tags and note-links written natively, so tell the user first |
 | `edit --path paste` | `rich` too | fallback; drives the UI, so warn the user first |
-| `append`, `rename`, `copy` | `plain` | fallback, except `copy`, which has no native path; refused for anything a body write would lose |
-| `create` | a new note from HTML | fallback; text and links only |
+| `append`, `rename` with `--path headless`, and `copy` | `plain` | fallback, except `copy`, which has no native path; refused for anything a body write would lose |
+| `create --path headless` | a new note from HTML | fallback; text and links only |
 | `create --path paste` | a new note from a working set | fallback; creates one with its images in a single step; drives the UI |
 | `move` | every note | never rewrites the body |
 | `trash` | every note | to Recently Deleted, recoverable for 30 days |

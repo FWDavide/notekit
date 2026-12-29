@@ -88,7 +88,7 @@ def wait_for(title: str, timeout: float = 30) -> int:
 
 def read(pk: int, label: str) -> Path:
     out = SCRATCH / label
-    code, text = cli("read", f"p{pk}", "--out", str(out), "--force")
+    code, text = cli("read", "--format", "html", f"p{pk}", "--out", str(out), "--force")
     if code != 0:
         raise RuntimeError(f"read failed: {text}")
     return out
@@ -153,7 +153,7 @@ def main() -> int:
     ws = read(b, "b1")
     edit_body(ws, "WHERE-MID", tag("#nknmid"))
     edit_body(ws, "WHERE-END", tag("#nknend"))
-    code, out = cli("edit", f"p{b}", "--from", str(ws), "--apply")
+    code, out = cli("edit", "--path", "headless", f"p{b}", "--from", str(ws), "--apply")
     t1, o1, bad1 = state(b)
     check("B1 native add exits cleanly", code == 0, f"exit {code}")
     check("B1 both tags are in the note", sorted(o1.hashtags) == ["#nknend", "#nknmid"],
@@ -165,7 +165,7 @@ def main() -> int:
     check("B1 Notes.app still running", wn.notes_running())
 
     ws = read(b, "b2")
-    code, out = cli("edit", f"p{b}", "--from", str(ws), "--apply")
+    code, out = cli("edit", "--path", "headless", f"p{b}", "--from", str(ws), "--apply")
     t2, o2, bad2 = state(b)
     check("B2 no-op exits cleanly", code == 0, f"exit {code}")
     check("B2 no-op: identical text", t2 == t1, "" if t2 == t1 else f"{show(t1)!r} -> {show(t2)!r}")
@@ -174,7 +174,7 @@ def main() -> int:
 
     ws = read(b, "b3")
     edit_body(ws, tag("#nknmid"), "")
-    code, out = cli("edit", f"p{b}", "--from", str(ws), "--apply")
+    code, out = cli("edit", "--path", "headless", f"p{b}", "--from", str(ws), "--apply")
     t3, o3, _ = state(b)
     check("B3 removal exits cleanly", code == 0, f"exit {code}")
     check("B3 removal not reported as loss", "tags lost" not in out)

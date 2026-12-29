@@ -88,7 +88,7 @@ def uuid_of(pk: int) -> str:
 
 def read(pk: int, label: str) -> Path:
     out = SCRATCH / label
-    code, text = cli("read", f"p{pk}", "--out", str(out), "--force")
+    code, text = cli("read", "--format", "html", f"p{pk}", "--out", str(out), "--force")
     if code != 0:
         raise RuntimeError(f"read failed: {text}")
     return out
@@ -252,7 +252,7 @@ def main() -> int:
         check("B classifies as tagged, not plain", "class       tagged" in out)
         check("B's tag is followed by two spaces", f"plain {OBJ}  line" in tb0)
         ws = read(b, "b1")
-        code, out = cli("edit", f"p{b}", "--from", str(ws), "--apply")
+        code, out = cli("edit", "--path", "headless", f"p{b}", "--from", str(ws), "--apply")
         tb1, ob1 = state(b)
         check("B1 headless no-op edit exits cleanly", code == 0, f"exit {code}")
         check("B1 headless no-op edit: identical text", tb1 == tb0,
@@ -262,7 +262,7 @@ def main() -> int:
 
         ws = read(b, "b2")
         edit_body(ws, "last line", "final line")
-        code, out = cli("edit", f"p{b}", "--from", str(ws), "--apply")
+        code, out = cli("edit", "--path", "headless", f"p{b}", "--from", str(ws), "--apply")
         tb2, ob2 = state(b)
         check("B2 headless text edit exits cleanly", code == 0, f"exit {code}")
         check("B2 headless text edit: text changed as asked",

@@ -306,12 +306,12 @@ def test_a_tagged_edit_goes_native_by_default(harness, monkeypatch, capsys):  # 
     monkeypatch.setattr(wtags, "type_tags", tripwire("typing"))
     monkeypatch.setattr(wtags.wpaste, "convert_html_string", lambda html, scratch: CONVERTED)
     for path in ([], ["--path", "paste"]):
-        code, out = run(capsys, "edit", "p7", "--from", str(ws), *path)
+        code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), *path)
         assert code == 0
         assert "then the tags are written natively" in out
         # Applied, it proves the helper can run, then snapshots before writing.
         with pytest.raises(Tripwire, match="snapshot.take"):
-            cli.main(["edit", "p7", "--from", str(ws), "--apply", *path])
+            cli.main(["edit", "--path", "headless", "p7", "--from", str(ws), "--apply", *path])
         capsys.readouterr()
 
 
@@ -330,7 +330,7 @@ def test_an_untagged_edit_never_runs_the_native_helper(harness, monkeypatch, tmp
     monkeypatch.setattr(wtags.wpaste, "convert_html_string", lambda html, scratch: CONVERTED)
     for path in ([], ["--path", "paste"]):
         with pytest.raises(Tripwire, match="snapshot.take"):
-            cli.main(["edit", "p7", "--from", str(ws), "--apply", *path])
+            cli.main(["edit", "--path", "headless", "p7", "--from", str(ws), "--apply", *path])
 
 
 def test_asking_for_typing_never_runs_the_native_helper(harness, monkeypatch, capsys):  # noqa: F811
@@ -339,7 +339,7 @@ def test_asking_for_typing_never_runs_the_native_helper(harness, monkeypatch, ca
     monkeypatch.setattr(wn, "preflight", tripwire("the native preflight"))
     monkeypatch.setattr(wtags.wpaste, "convert_html_string", lambda html, scratch: CONVERTED)
     for path in ([], ["--path", "paste"]):
-        code, out = run(capsys, "edit", "p7", "--from", str(ws), "--tags", "typed", *path)
+        code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), "--tags", "typed", *path)
         assert code == 0  # the dry run, typing switched on by the harness
         assert "then the tags are typed back" in out
 
@@ -348,7 +348,7 @@ def test_native_that_cannot_run_refuses_and_never_types(harness, monkeypatch, ca
     ws, _, _ = harness
     monkeypatch.setattr(wn, "HELPER", Path("/nonexistent/notekit-native"))
     monkeypatch.setattr(wtags, "type_tags", tripwire("typing"))
-    code, out = run(capsys, "edit", "p7", "--from", str(ws), "--apply")
+    code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), "--apply")
     assert code == 2
     assert "native write cannot run here" in out
     assert "Nothing was written" in out
@@ -359,7 +359,7 @@ def test_native_does_not_need_the_typing_switch(harness, monkeypatch, capsys):  
     ws, _, _ = harness
     monkeypatch.delenv(tags.SWITCH)
     monkeypatch.setattr(wn, "preflight", lambda: [])
-    code, out = run(capsys, "edit", "p7", "--from", str(ws))
+    code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws))
     assert code == 0
     assert "written natively" in out
     assert "dry run" in out
@@ -372,14 +372,14 @@ def test_finish_ui_is_the_same_as_tags_typed(harness, monkeypatch, capsys):  # n
     ws, _, _ = harness
     monkeypatch.setattr(wn, "preflight", tripwire("the native preflight"))
     for spelling in (["--finish", "ui"], ["--tags", "typed"]):
-        code, out = run(capsys, "edit", "p7", "--from", str(ws), *spelling)
+        code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), *spelling)
         assert code == 0
         assert "then the tags are typed back" in out
 
 
 def test_finish_and_tags_that_disagree_refuse(harness, capsys):  # noqa: F811
     ws, _, _ = harness
-    code = cli.main(["edit", "p7", "--from", str(ws), "--finish", "native",
+    code = cli.main(["edit", "--path", "headless", "p7", "--from", str(ws), "--finish", "native",
                      "--tags", "typed"])
     out = capsys.readouterr()
     assert code != 0
@@ -389,7 +389,7 @@ def test_finish_and_tags_that_disagree_refuse(harness, capsys):  # noqa: F811
 def test_finish_native_and_tags_native_agree(harness, monkeypatch, capsys):  # noqa: F811
     ws, _, _ = harness
     monkeypatch.setattr(wn, "preflight", lambda: [])
-    code, out = run(capsys, "edit", "p7", "--from", str(ws), "--finish", "native",
+    code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), "--finish", "native",
                     "--tags", "native")
     assert code == 0
     assert "written natively" in out

@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 import time
 from collections import Counter
@@ -149,7 +150,7 @@ def _doctor_native() -> bool:
     from . import replica as replica_mod
 
     print()
-    print("  native path (opt in, --path native)")
+    print("  native path (the default for writes)")
     if not write_native.available():
         print("    helper         not installed; build it with `cd bridge && swift build -c release`")
         return False
@@ -449,7 +450,12 @@ def cmd_inspect(args) -> int:
             if measured.hashtags and cls.path is not WritePath.REFUSE
             else ""
         )
-        print(f"  write path  {cls.path.value}{tagged}")
+        if cls.primary in (Risk.LOCKED, Risk.SHARED):
+            print(f"  write path  {cls.path.value}")
+        else:
+            print("  write path  native, the default: nothing an edit does not touch "
+                  "is rewritten")
+            print(f"  without it  {cls.path.value}{tagged}")
         for line in cls.explain():
             print(f"    - {line}")
         print()
@@ -517,14 +523,14 @@ def cmd_inspect(args) -> int:
                 "checking a write for loss."
             )
 
-        if cls.path is WritePath.REFUSE:
+        if cls.primary in (Risk.LOCKED, Risk.SHARED):
             print()
             print("  notekit will not write to this note.")
     return 0
 
 
 def cmd_read(args) -> int:
-    if getattr(args, "format", "html") == "native":
+    if getattr(args, "format", "native") == "native":
         return _read_native(args)
     out = Path(args.out)
     with Store() as store:
@@ -676,6 +682,10 @@ def cmd_edit(args) -> int:
 
     src = Path(args.from_dir)
     if args.path == "native":
+        if (src / "body.html").exists() and not native_ws.is_working_set(src):
+            return _die(f"{src} is an HTML working set, which the native path, the "
+                        "default, cannot take. Read the note again without --format "
+                        "html, or pass --path headless or --path paste.", 2)
         return _edit_native(args)
     if native_ws.is_working_set(src) and not (src / "body.html").exists():
         return _die(f"{src} is a native working set: edit it with --path native", 2)
@@ -1584,10 +1594,10 @@ def cmd_append(args) -> int:
     """
     images = getattr(args, "image", None) or []
     if images and args.path != "native":
-        return _die("--image needs --path native: only the native path adds an image "
+        return _die("--image needs the native path: only the native path adds an image "
                     "without rewriting the note", 2)
     if not args.from_file and not images:
-        return _die("give --from with the text to add, or --image with --path native", 2)
+        return _die("give --from with the text to add, or --image", 2)
     addition = Path(args.from_file).read_text(encoding="utf-8") if args.from_file else ""
     if args.path == "native":
         return _append_native(args, addition)
@@ -1846,7 +1856,7 @@ def cmd_rename(args) -> int:
     effect. Notes derives the title from the first line of the body, so a rename
     is a body edit and carries every restriction that implies.
     """
-    if getattr(args, "path", "headless") == "native":
+    if getattr(args, "path", "native") == "native":
         return _rename_native(args)
     with Store() as store:
         ref = ids.resolve(store, args.note)
@@ -1871,6 +1881,11 @@ def cmd_rename(args) -> int:
     return _commit(ref, plan, "rename")
 
 
+#: A source that opens with an HTML tag, whatever its file is called.
+_LOOKS_LIKE_HTML = re.compile(
+    r"\s*<(?:!doctype|html|head|body|div|p|h[1-6]|span|ul|ol|b|a)\b[^>]*>", re.IGNORECASE)
+
+
 def _create_native(args) -> int:
     """A new note through Notes' own factory, from note.txt.
 
@@ -1887,8 +1902,13 @@ def _create_native(args) -> int:
         source = source / native_ws.NOTE_TXT
     if not source.exists():
         return _die(f"{source} does not exist")
+    content = source.read_text(encoding="utf-8")
+    if source.suffix.lower() in (".html", ".htm") or _LOOKS_LIKE_HTML.match(content):
+        # note.txt is plain text, so the tags would land in the note as written.
+        return _die(f"{source} is HTML, and the native path, the default, takes "
+                    "note.txt. Write the note as text, or pass --path headless.", 2)
     try:
-        parsed = native_ws.parse(source.read_text(encoding="utf-8"))
+        parsed = native_ws.parse(content)
         runs, text, checks = native_ws.create_runs(parsed)
     except native_ws.FormatError as exc:
         return _die(str(exc), 2)
@@ -1951,8 +1971,8 @@ def _rename_native(args) -> int:
     first, sep, rest = state.text.partition("\n")
     if native_ws.OBJ in first or any(state.urls[: len(first)]):
         return _die("the first line holds a link or an attachment, which a rename "
-                    "would take off. Edit it with read --format native and edit "
-                    "--path native instead.", 2)
+                    "would take off. Edit it on the native path, the default, "
+                    "instead.", 2)
     new_text = title + sep + rest
     new_urls = [None] * len(title) + state.urls[len(first):]
     try:
@@ -2112,10 +2132,10 @@ def build_parser() -> argparse.ArgumentParser:
     read.add_argument("note")
     read.add_argument("--out", required=True, help="directory to create")
     read.add_argument("--force", action="store_true")
-    read.add_argument("--format", choices=["html", "native"], default="html",
-                      help="html, the default, writes body.html for any path; native "
-                           "writes note.txt, the note's text with links and attachment "
-                           "tokens, for edit --path native")
+    read.add_argument("--format", choices=["html", "native"], default="native",
+                      help="native, the default, writes note.txt, the note's text with "
+                           "links and attachment tokens; html writes body.html and the "
+                           "images as files, for --path headless and --path paste")
     read.set_defaults(func=cmd_read)
 
     edit = sub.add_parser("edit", help="write a working set back to a note")
@@ -2130,11 +2150,13 @@ def build_parser() -> argparse.ArgumentParser:
                       help="paste without putting View As sizes back: images and "
                            "link previews come back at the note's setting")
     edit.add_argument("--path", choices=["headless", "paste", "native"],
-                      default="headless",
-                      help="headless is safe and fast; paste carries images, "
-                           "tables and link previews but drives the UI; native "
-                           "takes a note.txt working set and edits only what "
-                           "changed, through Notes' own model layer")
+                      default="native",
+                      help="native, the default, takes a note.txt working set and "
+                           "edits only what changed, through Notes' own model "
+                           "layer; headless and paste take one from read --format "
+                           "html and rewrite the body: headless through "
+                           "AppleScript, paste by driving the UI, which carries "
+                           "images, tables and link previews")
     edit.add_argument("--finish", choices=["native", "ui"], default=None,
                       help="how notekit puts back what the body write cannot "
                            "carry, today a tagged note's tags: native, the "
@@ -2156,20 +2178,21 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--apply", action="store_true")
     tr.set_defaults(func=cmd_trash)
 
-    cr = sub.add_parser("create", help="create a note from an HTML file")
+    cr = sub.add_parser("create", help="create a note from note.txt or an HTML file")
     cr.add_argument("--folder", required=True)
     cr.add_argument(
         "--from", dest="from_file", required=True,
-        help="an HTML file, a working set directory when --path paste, or "
-             "note.txt when --path native",
+        help="note.txt, an HTML file when --path headless, or an HTML working "
+             "set directory when --path paste",
     )
     cr.add_argument("--apply", action="store_true")
     cr.add_argument(
-        "--path", choices=["headless", "paste", "native"], default="headless",
-        help="paste takes a working set and is the only way to create a note "
-             "with images; it drives the UI. native takes note.txt (text, links "
-             "and checklist items) and makes the note through Notes' own "
-             "factory, with Notes.app left open",
+        "--path", choices=["headless", "paste", "native"], default="native",
+        help="native, the default, takes note.txt (text, links and checklist "
+             "items) and makes the note through Notes' own factory, with "
+             "Notes.app left open; add images afterwards with append --image. "
+             "headless takes an HTML file. paste takes an HTML working set, "
+             "images included, and drives the UI",
     )
     cr.add_argument("--allow-size-loss", action="store_true",
                     help="with --path paste, create even though the source's "
@@ -2182,12 +2205,12 @@ def build_parser() -> argparse.ArgumentParser:
                     help="an HTML file with the text to add; optional with --image")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--allow-link-loss", action="store_true")
-    ap.add_argument("--path", choices=["headless", "native"], default="headless",
-                    help="native adds text and links through Notes' own model layer, "
+    ap.add_argument("--path", choices=["headless", "native"], default="native",
+                    help="native, the default, adds text and links through Notes' own model layer, "
                     "without rewriting the note, so it works on notes with images, "
                     "note-links and tags")
     ap.add_argument("--image", action="append", metavar="FILE",
-                    help="with --path native, add an image file on a line of its own "
+                    help="on the native path, add an image file on a line of its own "
                          "after the text; repeat for more")
     ap.set_defaults(func=cmd_append)
 
@@ -2196,8 +2219,8 @@ def build_parser() -> argparse.ArgumentParser:
     rn.add_argument("--title", required=True)
     rn.add_argument("--apply", action="store_true")
     rn.add_argument("--allow-link-loss", action="store_true")
-    rn.add_argument("--path", choices=["headless", "native"], default="headless",
-                    help="native edits only the first line, through Notes' own model "
+    rn.add_argument("--path", choices=["headless", "native"], default="native",
+                    help="native, the default, edits only the first line, through Notes' own model "
                          "layer, on any note but a locked or shared one")
     rn.set_defaults(func=cmd_rename)
 

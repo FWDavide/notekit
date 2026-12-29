@@ -42,20 +42,22 @@ REASONS = {
     ),
     Risk.LINKED: (
         "Holds internal note-links, chips that body of note returns as a line "
-        "break. edit writes the body with a marker where each chip goes, then "
-        "puts the chips back through Notes' own model layer. append, rename and "
-        "copy refuse it."
+        "break. The native path never touches them. On the others, edit writes "
+        "the body with a marker where each chip goes, then puts the chips back "
+        "through Notes' own model layer, and append and rename refuse. copy "
+        "always refuses."
     ),
     Risk.TAGGED: (
         "Holds tags. A tag is an inline attachment, not text: the body read "
-        "returns it as a line break and no body write puts it back. edit writes "
-        "the body with a marker where each tag goes, then writes the tags over "
-        "the markers through Notes' own model layer, with Notes.app left open. "
-        "append, rename and copy refuse it."
+        "returns it as a line break and no body write puts it back. The "
+        "native path never touches it. On the others, edit writes the body with "
+        "a marker where each tag goes, then writes the tags over the markers "
+        "through Notes' own model layer, with Notes.app left open, and append "
+        "and rename refuse. copy always refuses."
     ),
     Risk.CHECKLIST: (
-        "Holds a checklist. Both write paths lose checked state, so neither is "
-        "offered."
+        "Holds a checklist. The headless and paste paths lose checked state, so "
+        "only the native path takes it."
     ),
     Risk.LOCKED: "Password protected. Not readable or writable by any tool here.",
     Risk.SHARED: "Shared with other people. A write affects their copy too.",

@@ -24,7 +24,7 @@ why.
 
 > **Status: beta (0.0.9).** It writes to your real notes, and Notes syncs
 > them to every device. Try it on a test folder first. Writing tags, note-links
-> and image sizes, and editing text with `--path native`, use Apple's private
+> and image sizes, and editing on the native path, the default, use Apple's private
 > frameworks, so those writes run on macOS 27 only (see
 > [Requirements](#requirements)) and refuse on any other version. notekit is
 > not affiliated with Apple.
@@ -89,7 +89,7 @@ notekit tree                         # folders, smart folders marked
 notekit find "weekly"                # search titles and snippets
 notekit inspect "Weekly review"      # what the note holds, and how it may be written
 notekit read "Weekly review" --out /tmp/ws
-# edit /tmp/ws/body.html, then:
+# edit /tmp/ws/note.txt, then:
 notekit edit "Weekly review" --from /tmp/ws            # dry run: what would change
 notekit edit "Weekly review" --from /tmp/ws --apply    # write, verify, roll back on loss
 ```
@@ -106,7 +106,7 @@ AppleScript id. Run `notekit <command> --help` for the options.
 | `read` | decompose a note into an editable working set |
 | `edit` | write a working set back |
 | `append` | add to the end, without rewriting what is there |
-| `create` | make a note from an HTML file or a working set |
+| `create` | make a note from a text file, an HTML file or a working set |
 | `copy` | copy a text-only note into a folder |
 | `rename` | change the title, which means rewriting the first line |
 | `move` | move to another folder, on every note |
@@ -125,16 +125,21 @@ AppleScript id. Run `notekit <command> --help` for the options.
 5. **Roll back** on any loss. A rollback never refuses: it restores what it can
    and names the snapshot for the rest.
 
-| Class | What the note holds | How `edit` writes it |
+Writes take **the native path** by default. It changes only what you changed,
+through Notes' own model layer, and takes every note but a locked or shared
+one. The two older paths, `--path headless` and `--path paste`, rewrite the
+whole body, so what they may write depends on the class:
+
+| Class | What the note holds | How `edit` writes it without the native path |
 |---|---|---|
 | `plain` | text and links | headless, through AppleScript |
 | `tagged` | `#tags` | headless, then the tags written natively |
 | `linked` | links to other notes | headless, then the note-links written natively |
 | `rich` | images, tables, link previews | the paste path (`--path paste`), then tags, note-links and sizes written natively |
-| `checklist`, `locked`, `shared` | | refused |
+| `checklist` | a checklist | refused: native only |
+| `locked`, `shared` | | refused on every path |
 
-`append` and `rename` take `plain` notes only, unless you ask for the native
-path below, and `copy` takes `plain` notes only. `move` and `trash` work on
+With `--path headless`, `append` and `rename` take `plain` notes only. `copy` takes `plain` notes only. `move` and `trash` work on
 every note, since they never rewrite the body.
 
 **The paste path** converts the body to rich text and pastes it into Notes
@@ -149,33 +154,34 @@ and View As size the way Notes makes one, in one save, beside a running
 Notes.app, which then uploads the change on its own. That can take a few
 minutes; `inspect` shows when it has happened. Before anything runs, the helper
 checks every private method it uses against a manifest, and it refuses if any
-has changed, or on any macOS version but 27. `edit` does this on its own whenever
-the note has tags or note-links, or a paste has image sizes to put back. A
-plain note never needs it, and the only other use is `--path native` below,
-which you ask for each time.
+has changed, or on any macOS version but 27. The native path writes everything
+this way. On the other two, `edit` does it whenever the note has tags or
+note-links, or a paste has image sizes to put back.
 
-In a working set, a tag is `<img data-notekit-tag="#hub">` and a note-link is
+`--path headless` and `--path paste` take a working set from `notekit read
+--format html`. In it, a tag is `<img data-notekit-tag="#hub">` and a note-link is
 `<img data-notekit-link="UUID" alt="title">`. Keep one to keep it, delete it to
 remove it, or add one to add it: `notekit show` prints the UUID of the note to
 link to. An image keeps its size unless you change its `data-notekit-size`.
 
-### Editing text natively (opt in)
+### Editing text natively (the default)
 
-`--path native` edits a note's text and links through Notes' own model layer,
+The native path edits a note's text and links through Notes' own model layer,
 the way typing in Notes would, so nothing the edit does not touch is
 rewritten. Images, tables, tags and note-links stay exactly where they are,
 which is why it works on `tagged`, `linked` and `rich` notes without the paste
-path. It is never a default: you ask for it each time.
+path. It cannot add or remove a tag or note-link, resize an image, or style
+new text as a heading or bold: use another path for those.
 
 ```bash
-notekit read "Weekly review" --format native --out /tmp/ws
+notekit read "Weekly review" --out /tmp/ws
 # edit /tmp/ws/note.txt, then:
-notekit edit "Weekly review" --from /tmp/ws --path native            # dry run
-notekit edit "Weekly review" --from /tmp/ws --path native --apply
-notekit append "Weekly review" --from addition.html --path native --apply
-notekit append "Weekly review" --image photo.png --path native --apply
-notekit rename "Weekly review" --title "Weekly review, done" --path native --apply
-notekit create --folder "Notes" --from note.txt --path native --apply
+notekit edit "Weekly review" --from /tmp/ws            # dry run
+notekit edit "Weekly review" --from /tmp/ws --apply
+notekit append "Weekly review" --from addition.html --apply
+notekit append "Weekly review" --image photo.png --apply
+notekit rename "Weekly review" --title "Weekly review, done" --apply
+notekit create --folder "Notes" --from note.txt --apply
 ```
 
 `note.txt` is the note's text, read from the database. A link is
@@ -194,9 +200,9 @@ of body text to turn that line into an item or back. Locked and shared notes are
 refused, and so is a working set older than the note:
 read it again.
 
-`create --path native` makes a new note from a note.txt you write: the first
+`create` makes a new note from a note.txt you write: the first
 line is the title, and links and checklist items work as above. It cannot hold
-an attachment token; add images afterwards with `append --image --path native`.
+an attachment token; add images afterwards with `append --image`.
 
 Notes uploads a native text edit when it next syncs that note, which can be
 well after the edit: in testing, a note Notes had open waited more than an
@@ -256,12 +262,13 @@ body.
 
 - macOS, with Notes set up. Reading and the headless and paste paths are
   tested on macOS 27.
-- Native writes (tags, note-links, sizes and `--path native` edits) on macOS
+- Native writes (the default path, and tags, note-links and sizes on the
+  others) on macOS
   27, any release. They were measured on builds 26A434 and 26B131. On any
   other macOS 27 release, the helper's manifest check guards them: it refuses
   if Apple has changed a private method notekit calls. On another macOS
-  version they refuse, and so does writing an edit to a note with tags or
-  note-links; see [CONTRIBUTING.md](CONTRIBUTING.md#a-new-macos-build) to
+  version they refuse, so pass `--path headless` or `--path paste` there, which
+  still refuse a note with tags or note-links; see [CONTRIBUTING.md](CONTRIBUTING.md#a-new-macos-build) to
   validate one.
 - Python 3.11 or later, which uv installs if needed, and Swift 5.9 or later
   to build the helpers.
@@ -272,7 +279,7 @@ body.
   Notes. The rollback then says so, ROLLBACK INCOMPLETE, and names the
   snapshot to restore from.
 - Notes can take more than an hour to upload a native text edit to a note it
-  has open (see [Editing text natively](#editing-text-natively-opt-in)).
+  has open (see [Editing text natively](#editing-text-natively-the-default)).
 
 ## Contributing
 

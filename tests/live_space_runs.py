@@ -84,10 +84,10 @@ def fingerprint() -> dict[int, str]:
 
 def noop(pk: int, label: str, *extra: str) -> tuple[int, str]:
     ws = SCRATCH / label
-    code, out = cli("read", f"p{pk}", "--out", str(ws), "--force")
+    code, out = cli("read", "--format", "html", f"p{pk}", "--out", str(ws), "--force")
     if code != 0:
         raise RuntimeError(f"read failed: {out}")
-    return cli("edit", f"p{pk}", "--from", str(ws), *extra, "--apply")
+    return cli("edit", "--path", "headless", f"p{pk}", "--from", str(ws), *extra, "--apply")
 
 
 def main() -> int:

@@ -128,9 +128,9 @@ def test_a_working_set_of_another_note_is_refused(store, tmp_path, capsys):
     assert "another note" in capsys.readouterr().err
 
 
-def test_a_native_working_set_without_the_flag_is_pointed_at_it(store, tmp_path, capsys):
+def test_a_native_working_set_on_another_path_is_pointed_at_native(store, tmp_path, capsys):
     out = read(tmp_path)
-    assert run("edit", "p7", "--from", str(out), "--apply") == 2
+    assert run("edit", "p7", "--from", str(out), "--path", "headless", "--apply") == 2
     assert "--path native" in capsys.readouterr().err
 
 
@@ -139,6 +139,39 @@ def test_an_allowed_edit_snapshots_first(store, tmp_path):
     (out / "note.txt").write_text("Hub\nType: \u27e6tag 1\u27e7 ok and more")
     with pytest.raises(Tripwire):
         run("edit", "p7", "--from", str(out), "--path", "native", "--apply")
+
+
+def test_native_is_the_default_for_reading_and_every_write():
+    parse = cli.build_parser().parse_args
+    assert parse(["read", "p7", "--out", "x"]).format == "native"
+    for argv in (["edit", "p7", "--from", "x"], ["append", "p7", "--from", "x"],
+                 ["rename", "p7", "--title", "x"],
+                 ["create", "--folder", "x", "--from", "x"]):
+        assert parse(argv).path == "native"
+
+
+def test_a_plain_read_then_edit_works_without_flags(store, tmp_path, capsys):
+    out = tmp_path / "ws"
+    assert run("read", "p7", "--out", str(out)) == 0
+    assert run("edit", "p7", "--from", str(out)) == 0
+    assert "none: note.txt holds the note as it is" in capsys.readouterr().out
+
+
+def test_an_html_working_set_on_the_default_path_says_what_to_do(store, tmp_path, capsys):
+    (tmp_path / "body.html").write_text("<div>Hub</div>")
+    (tmp_path / "meta.json").write_text("{}")
+    assert run("edit", "p7", "--from", str(tmp_path), "--apply") == 2
+    said = capsys.readouterr().err
+    assert "HTML working set" in said and "--path headless" in said
+
+
+@pytest.mark.parametrize("name", ["note.html", "note.txt"])
+def test_create_refuses_html_on_the_default_path(tmp_path, capsys, name):
+    """Taken as note.txt, its tags would land in the note as text."""
+    src = tmp_path / name
+    src.write_text("<div>Shopping</div>")
+    assert run("create", "--folder", "Sandbox", "--from", str(src), "--apply") == 2
+    assert "is HTML" in capsys.readouterr().err
 
 
 def test_a_native_rename_edits_only_the_first_line(store, capsys, monkeypatch):
@@ -264,8 +297,8 @@ def test_an_image_append_plans_its_own_line_and_the_new_line_after(store, tmp_pa
 def test_an_image_without_the_native_path_is_refused(store, tmp_path, capsys):
     image = tmp_path / "photo.png"
     image.write_bytes(b"x")
-    assert run("append", "p7", "--image", str(image)) == 2
-    assert "--path native" in capsys.readouterr().err
+    assert run("append", "p7", "--image", str(image), "--path", "headless") == 2
+    assert "native path" in capsys.readouterr().err
 
 
 def test_a_new_image_token_is_read_from_the_working_set(store, tmp_path, monkeypatch, capsys):

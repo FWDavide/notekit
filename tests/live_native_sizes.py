@@ -208,7 +208,7 @@ def wait_for(title: str, timeout: float = 40) -> int:
 
 def read(pk: int, label: str) -> Path:
     out = SCRATCH / label
-    code, text = cli("read", f"p{pk}", "--out", str(out), "--force")
+    code, text = cli("read", "--format", "html", f"p{pk}", "--out", str(out), "--force")
     if code != 0:
         raise RuntimeError(f"read failed: {text}")
     return out

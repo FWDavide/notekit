@@ -140,11 +140,11 @@ def main() -> int:
     pk = wait_for(title)
     made.append(pk)
     ws = SCRATCH / "ws"
-    cli("read", f"p{pk}", "--out", str(ws), "--force")
+    cli("read", "--format", "html", f"p{pk}", "--out", str(ws), "--force")
     body = (ws / "body.html").read_text(encoding="utf-8")
     (ws / "body.html").write_text(
         body.replace("WHERE-TAG", f'<img data-notekit-tag="{TAG}">'), encoding="utf-8")
-    code, out = cli("edit", f"p{pk}", "--from", str(ws), "--apply")
+    code, out = cli("edit", "--path", "headless", f"p{pk}", "--from", str(ws), "--apply")
     check("setup: the tag written natively", code == 0 and tags_of(pk) == [TAG],
           f"exit {code}, tags {tags_of(pk)}")
     deadline = time.time() + 300

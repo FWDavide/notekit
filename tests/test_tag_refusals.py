@@ -172,13 +172,13 @@ def run(capsys, *argv) -> tuple[int, str]:
 @pytest.mark.parametrize(
     "argv",
     [
-        ["append", "p7", "--from", "{addition}", "--apply"],
-        ["rename", "p7", "--title", "New title", "--apply"],
+        ["append", "--path", "headless", "p7", "--from", "{addition}", "--apply"],
+        ["rename", "--path", "headless", "p7", "--title", "New title", "--apply"],
         ["copy", "p7", "--to", "Sandbox", "--apply"],
         ["copy", "p7", "--to", "Sandbox", "--apply", "--allow-link-loss"],
         ["create", "--folder", "Sandbox", "--from", "{ws}", "--path", "paste",
          "--apply"],
-        ["create", "--folder", "Sandbox", "--from", "{ws}/body.html", "--apply"],
+        ["create", "--path", "headless", "--folder", "Sandbox", "--from", "{ws}/body.html", "--apply"],
     ],
     ids=lambda argv: " ".join(a for a in argv if not a.startswith("{")),
 )
@@ -195,7 +195,7 @@ def test_create_from_an_untagged_working_set_is_not_refused(harness, tmp_path):
     """The control: the refusal is about tags, not about working sets."""
     ws = working_set(tmp_path / "plain", "<div>Plain</div>", [])
     with pytest.raises(Tripwire, match="ops.create"):
-        cli.main(["create", "--folder", "Sandbox", "--from", str(ws / "body.html"),
+        cli.main(["create", "--path", "headless", "--folder", "Sandbox", "--from", str(ws / "body.html"),
                   "--apply"])
 
 
@@ -210,7 +210,7 @@ def test_edit_refuses_tags_the_read_could_not_place(harness, capsys, path, tmp_p
         tmp_path / "unplaced", BODY,
         [entry("#hub", HUB, 10, placed=False), entry("#prj", PRJ, 18, placed=False)],
     )
-    code, out = run(capsys, "edit", "p7", "--from", str(ws), "--apply", *path)
+    code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), "--apply", *path)
     assert code == 2
     assert "could not place 2 tag(s), #hub and #prj" in out
 
@@ -223,7 +223,7 @@ def test_edit_refuses_a_working_set_older_than_the_note(harness, capsys, path, t
         '<div><h1>Hub</h1></div><div>Type: <img data-notekit-tag="#hub">  and <br></div>',
         [entry("#hub", HUB, 10)],
     )
-    code, out = run(capsys, "edit", "p7", "--from", str(ws), "--apply", *path)
+    code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), "--apply", *path)
     assert code == 2
     assert "does not know about, #prj" in out
 
@@ -234,7 +234,7 @@ def test_edit_refuses_a_placeholder_that_is_not_a_tag(harness, capsys, tmp_path)
         PLACED.replace('"#prj"', '"#two words"'),
         GOOD,
     )
-    code, out = run(capsys, "edit", "p7", "--from", str(ws), "--apply")
+    code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), "--apply")
     assert code == 2
     assert "do not hold a tag name" in out
 
@@ -242,7 +242,7 @@ def test_edit_refuses_a_placeholder_that_is_not_a_tag(harness, capsys, tmp_path)
 def test_edit_refuses_when_the_bridge_is_missing(harness, capsys, monkeypatch):
     ws, _, _ = harness
     monkeypatch.setattr(wpaste, "bridge_available", lambda: False)
-    code, out = run(capsys, "edit", "p7", "--from", str(ws), "--apply", *TYPED)
+    code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), "--apply", *TYPED)
     assert code == 2
     assert "notekit-bridge helper is not installed" in out
 
@@ -252,7 +252,7 @@ def test_edit_refuses_when_the_bridge_is_missing(harness, capsys, monkeypatch):
 
 def test_the_dry_run_says_which_tags_are_kept(harness, capsys):
     ws, _, _ = harness
-    code, out = run(capsys, "edit", "p7", "--from", str(ws))
+    code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws))
     assert code == 0
     assert "keeping #hub and #prj" in out
     assert "dry run" in out
@@ -264,7 +264,7 @@ def test_the_dry_run_names_a_removal_on_purpose(harness, capsys, tmp_path):
         PLACED.replace('<img data-notekit-tag="#prj">', ""),
         GOOD,
     )
-    code, out = run(capsys, "edit", "p7", "--from", str(ws))
+    code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws))
     assert code == 0
     assert "removing #prj on purpose" in out
 
@@ -287,7 +287,7 @@ def test_an_applied_headless_edit_snapshots_before_anything_else(
 ):
     ws, _, _ = harness
     with pytest.raises(Tripwire, match="snapshot.take"):
-        cli.main(["edit", "p7", "--from", str(ws), "--apply", *writer])
+        cli.main(["edit", "--path", "headless", "p7", "--from", str(ws), "--apply", *writer])
 
 
 @pytest.mark.parametrize("writer", WRITERS, ids=["typed", "native"])
@@ -318,7 +318,7 @@ def test_the_body_written_carries_markers_not_placeholders(harness, monkeypatch)
 
     monkeypatch.setattr(whl, "apply_write", capture)
     with pytest.raises(Tripwire, match="apply_write"):
-        cli.main(["edit", "p7", "--from", str(ws), "--apply", *TYPED])
+        cli.main(["edit", "--path", "headless", "p7", "--from", str(ws), "--apply", *TYPED])
     assert "data-notekit-tag" not in seen["body"]
     assert len(tags.PLACEHOLDER.findall(seen["body"])) == 0
     assert seen["body"].count("QZ") == 2
@@ -370,7 +370,7 @@ def test_a_note_that_cannot_be_put_on_screen_is_refused_before_the_snapshot(
         raise wtags.TagWriteError("no Accessibility permission", False)
 
     monkeypatch.setattr(wtags, "preflight", unreachable)
-    code, out = run(capsys, "edit", "p7", "--from", str(ws), "--apply", *TYPED)
+    code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), "--apply", *TYPED)
     assert code == 2
     assert "could not be put on screen" in out
     assert "Nothing was written" in out
@@ -383,7 +383,7 @@ def test_with_typing_switched_off_asking_for_it_refuses_before_anything(
     ws, _, _ = harness
     monkeypatch.delenv(tags.SWITCH)
     for path in ([], ["--path", "paste"]):
-        code, out = run(capsys, "edit", "p7", "--from", str(ws), "--apply",
+        code, out = run(capsys, "edit", "--path", "headless", "p7", "--from", str(ws), "--apply",
                         *path, *TYPED)
         assert code == 2
         assert "#hub and #prj" in out
