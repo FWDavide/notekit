@@ -637,6 +637,7 @@ def test_a_note_created_natively_matches_the_plan_and_holds_only_notekits_replic
     assert protobuf.note_text(blob) == text
     assert note.title == "nk created" and note.folder_pk == folder_pk
     assert styles[0].startswith(b"\x08\x00"), "the first line in the title style"
+    assert protobuf.font_runs(blob) == [], "text at Notes' own sizes, as when typed"
     assert ws.line_checks(text, styles) == checks
     assert nt.mixed_paragraphs(text, styles) == []
     assert [lk.url for lk in protobuf.links(blob)] == ["https://example.com/c"]

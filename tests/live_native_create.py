@@ -131,6 +131,7 @@ def main() -> int:
     want = f"{title}\na line with a link\nfirst item\nsecond item\n"
     check("N1 the text exactly as note.txt says", text == want)
     check("N1 the first line in the title style", styles[0].startswith(b"\x08\x00"))
+    check("N1 no font of its own, so Notes' own text sizes", protobuf.font_runs(blob) == [])
     check("N1 the items as planned",
           native_ws.line_checks(text, styles) == [None, None, False, True, None])
     check("N1 the link there", [lk.url for lk in protobuf.links(blob)] == ["https://example.com/n1"])

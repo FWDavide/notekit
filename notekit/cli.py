@@ -1497,6 +1497,9 @@ def cmd_create(args) -> int:
     print(f"  folder    {target.path}")
     print(f"  title     {first!r}  (Notes takes it from the first line)")
     print(f"  body      {len(body):,} bytes")
+    print("  WARNING   Notes gives text made from HTML fixed font sizes, so this note")
+    print("            will not match one typed in Notes. The native path, the default,")
+    print("            takes note.txt and uses Notes' own sizes.")
     if first in existing:
         print(f"  note      a note titled {first!r} already exists elsewhere")
     if not args.apply:

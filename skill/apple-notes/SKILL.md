@@ -110,7 +110,7 @@ Never `cat` a raw note body, and never read `media/` files into context.
 | `edit --path headless` | `plain`, `tagged`, `linked` | fallback; tags and note-links written natively, so tell the user first |
 | `edit --path paste` | `rich` too | fallback; drives the UI, so warn the user first |
 | `append`, `rename` with `--path headless`, and `copy` | `plain` | fallback, except `copy`, which has no native path; refused for anything a body write would lose |
-| `create --path headless` | a new note from HTML | fallback; text and links only |
+| `create --path headless` | a new note from HTML | fallback; text and links only, and Notes gives the text fixed font sizes that do not match a typed note |
 | `create --path paste` | a new note from a working set | fallback; creates one with its images in a single step; drives the UI |
 | `move` | every note | never rewrites the body |
 | `trash` | every note | to Recently Deleted, recoverable for 30 days |

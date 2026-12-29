@@ -357,6 +357,26 @@ def paragraph_styles(blob: bytes) -> list[bytes]:
     return out
 
 
+#: A run's own font (field 3): name (1), size (2) and weight. Left out for text
+#: typed in Notes, which then takes its size from the paragraph's style.
+RUN_FONT_FIELD = 3
+
+
+def font_runs(blob: bytes) -> list[bytes]:
+    """The raw font of every run that carries one, in document order. Empty for
+    a note whose text all shows at Notes' own sizes."""
+    note = _note_message(blob)
+    if note is None:
+        return []
+    return [
+        sub_payload
+        for field, wire, payload in _walk(note)
+        if field == NOTE_RUN_FIELD and wire == 2 and isinstance(payload, bytes)
+        for sub_field, sub_wire, sub_payload in _walk(payload)
+        if sub_field == RUN_FONT_FIELD and sub_wire == 2 and isinstance(sub_payload, bytes)
+    ]
+
+
 STYLE_TYPE_FIELD = 1
 STYLE_TODO_FIELD = 5
 TODO_DONE_FIELD = 2
