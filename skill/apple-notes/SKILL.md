@@ -41,15 +41,18 @@ and its id: pass one of those back rather than guessing.
 notekit inspect "<note>"
 ```
 
-This prints the note's class, what it holds and the write path it may take:
+This prints the note's class and what it holds. **Write with `--path native` by
+default for every class but `locked` and `shared`**, below. The CLI itself does not default to it, so
+pass the flag every time. The last column, like the write path `inspect` prints,
+is the fallback for when native cannot do the job:
 
-| Class | What it holds | How `edit` writes it |
+| Class | What it holds | How `edit` writes it without `--path native` |
 |---|---|---|
 | `plain` | text and links | headless, through AppleScript |
 | `tagged` | `#tags` | headless, then the tags written natively |
 | `linked` | links to other notes | headless, then the note-links written natively |
 | `rich` | images, tables or link previews | `--path paste`, then tags, note-links and image sizes written natively |
-| `checklist` | a checklist | refused, except with `--path native` when the user asks |
+| `checklist` | a checklist | refused: native only |
 | `locked`, `shared` | a password, or other people | refused |
 
 **Note-links and tags are invisible to a body read.** Both are inline
@@ -61,8 +64,8 @@ placeholder, and `edit` puts them back natively, below.
 **Written natively** means by `notekit-native`, a helper that loads Notes' own
 model layer, Apple's private NotesShared framework, beside a running Notes.app,
 which then uploads the change on its own, sometimes only after a few minutes.
-`edit` does this by default whenever the note has tags or note-links, or a paste
-has image sizes to put back. **Before applying such an edit, tell the user** that
+`--path native` makes the whole edit this way. The fallback paths use it only to
+put back tags, note-links and image sizes. **Before applying a fallback edit that does, tell the user** that
 the note holds tags, note-links or sized images and that they are written
 through Apple's private framework, and show the dry run first.
 
@@ -73,7 +76,9 @@ user; do not look for another route. Typing tags back through the UI
 (`--finish ui`) is switched off (`NOTEKIT_TAG_TYPING=1`): do not set it unless
 the user asks, and it cannot put note-links back at all.
 
-## Reading a note
+## Reading a note for a fallback edit
+
+For a native edit, read with `--format native` instead, below.
 
 ```bash
 notekit read "<note>" --out /tmp/ws
@@ -100,12 +105,12 @@ Never `cat` a raw note body, and never read `media/` files into context.
 |---|---|---|
 | `doctor`, `tree`, `ls`, `find`, `show`, `inspect`, `duplicates` | every note | read only |
 | `read` | every note | writes a working set; never `cat` a raw body |
-| `edit` | `plain`, `tagged`, `linked` | tags and note-links written natively, so tell the user first |
-| `edit --path paste` | `rich` too | drives the UI, so warn the user first |
-| `append`, `rename`, `copy` | `plain` | refused for anything a body write would lose |
-| `create` | a new note from HTML | text and links only |
-| `create --path paste` | a new note from a working set | the only way to create one with images; drives the UI |
-| `edit`, `append`, `rename`, `create` with `--path native` | every class but `locked`, `shared` | **only when the user asks for it**, below |
+| `edit`, `append`, `rename`, `create` with `--path native` | every class but `locked`, `shared` | **the default for every write**, below |
+| `edit` | `plain`, `tagged`, `linked` | fallback; tags and note-links written natively, so tell the user first |
+| `edit --path paste` | `rich` too | fallback; drives the UI, so warn the user first |
+| `append`, `rename`, `copy` | `plain` | fallback, except `copy`, which has no native path; refused for anything a body write would lose |
+| `create` | a new note from HTML | fallback; text and links only |
+| `create --path paste` | a new note from a working set | fallback; creates one with its images in a single step; drives the UI |
 | `move` | every note | never rewrites the body |
 | `trash` | every note | to Recently Deleted, recoverable for 30 days |
 
@@ -127,12 +132,17 @@ device. `move` takes that mark off straight after, natively, and says so. If it
 prints a WARNING about a tag, tell the user: deleting the tag in the note and
 pressing Undo brings it back.
 
-## The native text path (only when asked)
+## The native path (the default)
 
 `--path native` edits text and links through Notes' own model layer, so images,
-tables, tags and note-links are never rewritten. Use it **only when the user asks
-for it**. It is never a default, and never a way round another path's refusal
-unless the user chooses it. It runs the same build check as above.
+tables, tags and note-links are never rewritten, and it does not take the
+keyboard. **Use it for every `edit`, `append`, `rename` and `create`, without
+asking which path to use.** It runs the same build check as above.
+
+Fall back to another path only when native cannot make the change, such as
+adding or removing a tag or note-link, resizing an image, or styling new text as
+a heading or bold. Tell the user why before you do. If native refuses, report the
+refusal and let the user choose; do not switch paths on your own.
 
 ```bash
 notekit read "<note>" --format native --out /tmp/ws   # note.txt and meta.json
